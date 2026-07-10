@@ -1,0 +1,50 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}{{ titulo }}{% endblock %}
+{% block page_title %}<i class="bi bi-tag"></i> {{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="dyn-card fade-in">
+            <div class="dyn-header">
+                <h5><i class="bi bi-pencil-square me-2"></i>{{ titulo }}</h5>
+            </div>
+            <div class="dyn-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="dyn-field">
+                        {% if field.field.widget.input_type == 'checkbox' %}
+                            <div class="dyn-check">
+                                {{ field }}
+                                <label class="mb-0">{{ field.label }}</label>
+                            </div>
+                        {% else %}
+                            <label>{{ field.label }}</label>
+                            <div class="dyn-input-wrap">
+                                {% if field.name == 'nombre' %}
+                                    <i class="bi bi-tag-fill dyn-icon"></i>
+                                {% elif field.name == 'descripcion' %}
+                                    <i class="bi bi-text-paragraph dyn-icon"></i>
+                                {% else %}
+                                    <i class="bi bi-input-cursor-text dyn-icon"></i>
+                                {% endif %}
+                                {{ field }}
+                            </div>
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="dyn-error">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-dyn-primary"><i class="bi bi-save me-2"></i>Guardar</button>
+                        <a href="{% url 'billing:lista_marcas' %}" class="btn btn-dyn-outline"><i class="bi bi-x-lg me-2"></i>Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

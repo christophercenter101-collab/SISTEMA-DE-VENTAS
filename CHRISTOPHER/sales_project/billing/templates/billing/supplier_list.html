@@ -1,0 +1,35 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Suppliers - Sales System{% endblock %}
+{% block page_title %}<i class="bi bi-truck"></i> Suppliers{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Supplier Management</h4>
+        <p class="text-muted mb-0">Manage your suppliers</p>
+    </div>
+    <a href="{% url 'billing:supplier_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> New Supplier</a>
+</div>
+<div class="table-container">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Phone</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td><strong>{{ item.name }}</strong></td>
+                <td>{{ item.contact_name|default:"-" }}</td>
+                <td>{{ item.email|default:"-" }}</td>
+                <td>{{ item.phone|default:"-" }}</td>
+                <td class="text-end">
+                    <a href="{% url 'billing:supplier_update' item.pk %}" class="btn btn-sm btn-warning me-1"><i class="bi bi-pencil"></i></a>
+                    <a href="{% url 'billing:supplier_delete' item.pk %}" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No records found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

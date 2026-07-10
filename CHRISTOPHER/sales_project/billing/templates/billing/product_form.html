@@ -1,0 +1,52 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}{{ title|default:form.instance }}{% endblock %}
+{% block page_title %}<i class="bi bi-box-seam"></i> {{ title|default:form.instance }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header" style="background: var(--gradient-1); color: white;">
+                <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>{{ title|default:form.instance }}</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <!-- Preview de imagen actual -->
+                    {% if form.instance.image %}
+                    <div class="mb-3 text-center">
+                        <label class="form-label fw-bold">Current Image</label>
+                        <div>
+                            <img src="{{ form.instance.image.url }}" alt="{{ form.instance.name }}" 
+                                 style="max-height: 200px; border-radius: var(--radius); box-shadow: var(--shadow-md);">
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            {% if field.name == 'image' %}<i class="bi bi-image me-1"></i>{% endif %}
+                            {{ field.label }}
+                        </label>
+                        {{ field }}
+                        <small class="text-muted">{{ field.help_text }}</small>
+                        {% for error in field.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-2"></i>Save
+                    </button>
+                    <a href="{% url 'billing:product_list' %}" class="btn btn-secondary">
+                        <i class="bi bi-x-lg me-2"></i>Cancel
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

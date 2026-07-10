@@ -1,0 +1,205 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iniciar Sesión - Sistema de Ventas</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Arial,sans-serif; }
+
+body {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  position:relative; overflow:hidden;
+  background:
+    radial-gradient(circle at 75% 55%, rgba(255,140,90,0.55) 0%, rgba(255,140,90,0) 35%),
+    linear-gradient(180deg, #1a1650 0%, #2b2470 35%, #5b3a8e 60%, #8a4f8c 78%, #c96b6b 100%);
+  transition: background 0.8s ease;
+}
+
+body.modo-dia {
+  background:
+    radial-gradient(circle at 75% 30%, rgba(255,255,200,0.6) 0%, rgba(255,255,200,0) 40%),
+    linear-gradient(180deg, #6fb4e8 0%, #8fc8ec 35%, #bfe3e0 65%, #f4dfa8 85%, #f2c98a 100%);
+}
+
+/* ===== SILUETA DE BOSQUE (CSS puro, sin imágenes con derechos) ===== */
+.bosque { position:absolute; bottom:0; left:0; width:100%; height:45%; z-index:1; }
+.arbol {
+  position:absolute; bottom:0; width:0; height:0;
+  border-left:60px solid transparent;
+  border-right:60px solid transparent;
+  border-bottom:220px solid rgba(10,8,30,0.85);
+}
+.arbol.chico { border-left-width:35px; border-right-width:35px; border-bottom-width:140px; }
+.arbol:nth-child(1){ left:-20px; }
+.arbol:nth-child(2){ left:60px; border-bottom-color:rgba(10,8,30,0.65); }
+.arbol:nth-child(3){ left:150px; }
+.arbol:nth-child(4){ left:250px; border-bottom-color:rgba(10,8,30,0.55); }
+.arbol:nth-child(5){ right:200px; border-bottom-color:rgba(10,8,30,0.6); }
+.arbol:nth-child(6){ right:90px; }
+.arbol:nth-child(7){ right:-20px; border-bottom-color:rgba(10,8,30,0.7); }
+body.modo-dia .arbol { filter:brightness(1.4) saturate(0.7); }
+
+.luna {
+  position:absolute; top:12%; right:18%; width:90px; height:90px; border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, #fff8e0, #ffd98a 60%, #ffb85e 100%);
+  box-shadow:0 0 60px rgba(255,200,120,0.6); z-index:0;
+  cursor:pointer; border:none; padding:0; transition:background 0.6s ease, box-shadow 0.6s ease, transform 0.4s ease;
+}
+.luna:hover { transform:scale(1.08); }
+.luna:active { transform:scale(0.95); }
+
+body.modo-dia .luna {
+  background:radial-gradient(circle at 35% 35%, #fffdf2, #fff1a8 55%, #ffd23f 100%);
+  box-shadow:0 0 90px rgba(255,220,80,0.85);
+}
+
+.estrellas { position:absolute; inset:0; z-index:0; transition:opacity 0.6s ease; }
+body.modo-dia .estrellas { opacity:0; }
+.estrellas span {
+  position:absolute; width:2px; height:2px; background:#fff; border-radius:50%;
+  opacity:0.8; animation:parpadeo 3s ease-in-out infinite;
+}
+@keyframes parpadeo { 0%,100%{opacity:0.2;} 50%{opacity:1;} }
+
+/* ===== TARJETA DE LOGIN (glassmorphism) ===== */
+.login-box {
+  position:relative; z-index:2; width:340px; padding:38px 34px;
+  background:rgba(255,255,255,0.10);
+  border:1px solid rgba(255,255,255,0.25);
+  border-radius:20px;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:0 12px 40px rgba(0,0,0,0.35);
+  color:#fff;
+}
+
+.login-box h1 {
+  text-align:center; font-size:1.8rem; margin-bottom:26px; letter-spacing:0.5px;
+}
+
+.mensajes { margin-bottom:15px; }
+.mensajes .alerta {
+  background:rgba(255,90,90,0.18); border:1px solid rgba(255,90,90,0.4);
+  color:#ffd6d6; padding:8px 14px; border-radius:10px; font-size:0.82rem; margin-bottom:8px;
+}
+
+.input-box { position:relative; margin-bottom:20px; }
+.input-box input {
+  width:100%; padding:13px 42px 13px 16px;
+  background:rgba(255,255,255,0.12);
+  border:1px solid rgba(255,255,255,0.3);
+  border-radius:10px; color:#fff; font-size:0.95rem; outline:none;
+  transition:0.25s;
+}
+.input-box input::placeholder { color:rgba(255,255,255,0.65); }
+.input-box input:focus { border-color:#ffcf8a; background:rgba(255,255,255,0.18); }
+.input-box .icono {
+  position:absolute; right:14px; top:50%; transform:translateY(-50%);
+  color:rgba(255,255,255,0.75); font-size:1rem; pointer-events:none;
+}
+.input-box .invalid-feedback {
+  display:block; color:#ffb3b3; font-size:0.78rem; margin-top:6px;
+}
+
+.opciones {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:0.8rem; margin-bottom:22px; color:rgba(255,255,255,0.85);
+}
+.opciones label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+.opciones a { color:#ffd98a; text-decoration:none; }
+.opciones a:hover { text-decoration:underline; }
+
+button.btn-login {
+  width:100%; padding:13px; border:none; border-radius:10px;
+  background:#ffffff; color:#2b2470; font-size:1rem; font-weight:700;
+  cursor:pointer; transition:transform 0.2s ease, box-shadow 0.2s ease;
+}
+button.btn-login:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(255,255,255,0.25); }
+
+.signup {
+  margin-top:22px; text-align:center; font-size:0.85rem; color:rgba(255,255,255,0.75);
+}
+.signup a { color:#ffd98a; text-decoration:none; font-weight:600; }
+.signup a:hover { text-decoration:underline; }
+
+@media (max-width:420px) {
+  .login-box { width:90%; padding:30px 22px; }
+  .arbol { border-left-width:40px; border-right-width:40px; border-bottom-width:160px; }
+}
+</style>
+</head>
+<body>
+
+  <div class="estrellas" id="estrellas"></div>
+  <button type="button" class="luna" id="btnModo" aria-label="Cambiar modo día/noche"></button>
+  <div class="bosque">
+    <div class="arbol"></div>
+    <div class="arbol chico"></div>
+    <div class="arbol"></div>
+    <div class="arbol chico"></div>
+    <div class="arbol"></div>
+    <div class="arbol chico"></div>
+    <div class="arbol"></div>
+  </div>
+
+  <form class="login-box" method="post" novalidate>
+    {% csrf_token %}
+    <h1>Login</h1>
+
+    {% if messages %}
+    <div class="mensajes">
+      {% for m in messages %}
+        <div class="alerta">{{ m }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for field in form %}
+    <div class="input-box">
+      <input type="{{ field.field.widget.input_type }}"
+             name="{{ field.html_name }}"
+             value="{{ field.value|default_if_none:'' }}"
+             placeholder="{{ field.label }}">
+      <span class="icono">{% if field.name == 'username' %}&#128100;{% else %}&#128274;{% endif %}</span>
+      {% for error in field.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    {% if form.non_field_errors %}
+      {% for error in form.non_field_errors %}
+        <div class="invalid-feedback" style="margin-bottom:15px;">{{ error }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="opciones">
+      <label><input type="checkbox" name="remember"> Remember me</label>
+      <a href="#">Forgot Password?</a>
+    </div>
+
+    <button type="submit" class="btn-login">Login</button>
+
+    <p class="signup">¿No tienes cuenta? <a href="{% url 'billing:registro' %}">Sign up</a></p>
+  </form>
+
+  <script>
+    const estrellasContenedor = document.getElementById('estrellas');
+    for (let i = 0; i < 60; i++) {
+      const estrella = document.createElement('span');
+      estrella.style.left = Math.random() * 100 + '%';
+      estrella.style.top = Math.random() * 55 + '%';
+      estrella.style.animationDelay = Math.random() * 3 + 's';
+      estrellasContenedor.appendChild(estrella);
+    }
+
+    // Alternar modo día (sol) / modo noche (luna) al hacer clic
+    const btnModo = document.getElementById('btnModo');
+    btnModo.addEventListener('click', () => {
+      document.body.classList.toggle('modo-dia');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Checkout - Sistema de Ventas{% endblock %}
+{% block page_title %}<i class="bi bi-credit-card"></i> Finalizar Compra{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card p-4">
+            <h5 class="mb-3">Resumen del Pedido</h5>
+            <table class="table">
+                <tbody>
+                    {% for item in carrito %}
+                    <tr>
+                        <td>{{ item.producto.nombre }} <span class="text-muted">x{{ item.cantidad }}</span></td>
+                        <td class="text-end">${{ item.subtotal }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th>Total</th>
+                        <th class="text-end fs-5" style="color: var(--primary);">${{ carrito.total }}</th>
+                    </tr>
+                </tfoot>
+            </table>
+            <a href="{% url 'billing:ver_carrito' %}" class="btn btn-outline-secondary btn-sm mt-2">
+                <i class="bi bi-arrow-left"></i> Volver al carrito
+            </a>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card p-4">
+            <h5 class="mb-3">Elige tu método de pago</h5>
+
+            <!-- ===== Selector de tarjetas apiladas ===== -->
+            <div class="wallet-shell mb-4">
+                <div class="wallet-stack" id="wallet-stack">
+                    <div class="wallet-card wallet-card--pacifico" data-metodo="pacifico" style="--i:0;">
+                        <div class="wallet-card__top">
+                            <span class="wallet-card__brand">BANCO DEL PACÍFICO</span>
+                            <i class="bi bi-bank2"></i>
+                        </div>
+                        <div class="wallet-card__meta-label">Transferencia bancaria</div>
+                    </div>
+                    <div class="wallet-card wallet-card--pichincha" data-metodo="pichincha" style="--i:1;">
+                        <div class="wallet-card__top">
+                            <span class="wallet-card__brand">BANCO PICHINCHA</span>
+                            <i class="bi bi-bank2"></i>
+                        </div>
+                        <div class="wallet-card__meta-label">Transferencia bancaria</div>
+                    </div>
+                    <div class="wallet-card wallet-card--guayaquil" data-metodo="guayaquil" style="--i:2;">
+                        <div class="wallet-card__top">
+                            <span class="wallet-card__brand">BANCO DE GUAYAQUIL</span>
+                            <i class="bi bi-bank2"></i>
+                        </div>
+                        <div class="wallet-card__meta-label">Transferencia bancaria</div>
+                    </div>
+                    <div class="wallet-card wallet-card--paypal" data-metodo="paypal" style="--i:3;">
+                        <div class="wallet-card__top">
+                            <span class="wallet-card__brand"><i class="bi bi-paypal"></i> PAYPAL</span>
+                            <i class="bi bi-globe"></i>
+                        </div>
+                        <div class="wallet-card__meta-label">Pago internacional en línea</div>
+                    </div>
+                    <div class="wallet-card wallet-card--ficticia" data-metodo="tarjeta_ficticia" style="--i:4;">
+                        <div class="wallet-card__top">
+                            <span class="wallet-card__brand"><i class="bi bi-credit-card-2-front"></i> TARJETA</span>
+                            <i class="bi bi-credit-card"></i>
+                        </div>
+                        <div class="wallet-card__meta-label">Tarjeta de crédito (simulada)</div>
+                    </div>
+                    {% if perfil_cliente %}
+                    <div class="wallet-card wallet-card--credito" data-metodo="credito_cliente" style="--i:5;">
+                        <div class="wallet-card__top">
+                            <span class="wallet-card__brand"><i class="bi bi-wallet2"></i> MI CRÉDITO</span>
+                            <i class="bi bi-cash-coin"></i>
+                        </div>
+                        <div class="wallet-card__meta-label">Disponible: ${{ perfil_cliente.credito_disponible }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+                <p class="text-center text-muted small mt-3 mb-0">Toca una tarjeta para elegir cómo pagar</p>
+            </div>
+
+            <!-- ===== Panel PayPal ===== -->
+            <div id="panel-paypal" class="metodo-panel d-none">
+                <h6 class="mb-2"><i class="bi bi-paypal text-primary"></i> Pagar con PayPal</h6>
+                <p class="text-muted small">Serás redirigido a PayPal para confirmar tu pago de forma segura.</p>
+                <div id="paypal-mensaje" class="alert alert-danger d-none"></div>
+                <div id="paypal-button-container"></div>
+                <div id="paypal-procesando" class="text-center text-muted small mt-3 d-none">
+                    <div class="spinner-border spinner-border-sm me-2"></div> Procesando tu pago...
+                </div>
+            </div>
+<!-- ===== Panel Tarjeta Ficticia ===== -->
+<div id="panel-tarjeta_ficticia" class="metodo-panel d-none">
+    <h6 class="mb-3"><i class="bi bi-credit-card-2-front"></i> Tarjeta de Crédito (simulada)</h6>
+    <p class="text-muted small">Este pago es simulado con fines de práctica/demo, no se conecta a ningún banco real.</p>
+    <form method="post" action="{% url 'billing:crear_pedido_tarjeta_ficticia' %}">
+        {% csrf_token %}
+        <div class="mb-2">
+            <label class="form-label small">Número de tarjeta (16 dígitos)</label>
+            <input type="text" name="numero_tarjeta" class="form-control" maxlength="16" pattern="\d{16}" placeholder="xxxx xxxx xxxx xxxx" required>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-6">
+                <label class="form-label small">Vencimiento</label>
+                <input type="text" name="vencimiento" class="form-control" placeholder="MM/AA" required>
+            </div>
+            <div class="col-6">
+                <label class="form-label small">CVV</label>
+                <input type="text" name="cvv" class="form-control" maxlength="4" pattern="\d{3,4}" placeholder="123" required>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-success w-100">
+            <i class="bi bi-check2-circle"></i> Pagar ${{ carrito.total }}
+        </button>
+    </form>
+</div>
+
+<!-- ===== Panel Crédito del Cliente ===== -->
+{% if perfil_cliente %}
+<div id="panel-credito_cliente" class="metodo-panel d-none">
+    <h6 class="mb-3"><i class="bi bi-wallet2"></i> Pagar con mi crédito</h6>
+    <div class="datos-cuenta mb-3">
+        <div class="dato-fila"><span>Límite de crédito</span><strong>${{ perfil_cliente.limite_credito }}</strong></div>
+        <div class="dato-fila"><span>Disponible</span><strong>${{ perfil_cliente.credito_disponible }}</strong></div>
+        <div class="dato-fila"><span>Total del pedido</span><strong>${{ carrito.total }}</strong></div>
+    </div>
+    <form method="post" action="{% url 'billing:crear_pedido_credito_cliente' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success w-100">
+            <i class="bi bi-check2-circle"></i> Pagar con mi crédito
+        </button>
+    </form>
+</div>
+{% endif %}
+            <!-- ===== Paneles de bancos (transferencia) ===== -->
+            {% for cuenta in cuentas_bancarias %}
+            <div id="panel-{{ cuenta.banco }}" class="metodo-panel d-none">
+                <h6 class="mb-3"><i class="bi bi-bank2"></i> Transferencia a {{ cuenta.get_banco_display }}</h6>
+                <div class="datos-cuenta mb-3">
+                    <div class="dato-fila"><span>Banco</span><strong>{{ cuenta.get_banco_display }}</strong></div>
+                    <div class="dato-fila"><span>Titular</span><strong>{{ cuenta.titular }}</strong></div>
+                    <div class="dato-fila"><span>Cédula / RUC</span><strong>{{ cuenta.identificacion }}</strong></div>
+                    <div class="dato-fila"><span>Tipo de cuenta</span><strong>{{ cuenta.get_tipo_cuenta_display }}</strong></div>
+                    <div class="dato-fila"><span>Número de cuenta</span><strong>{{ cuenta.numero_cuenta }}</strong></div>
+                    <div class="dato-fila"><span>Monto a transferir</span><strong>${{ carrito.total }}</strong></div>
+                </div>
+                <p class="text-muted small">
+                    Realiza la transferencia por el monto exacto y confirma tu pedido. Tu pedido quedará
+                    <strong>pendiente</strong> hasta que se verifique el comprobante.
+                    {% if cuenta.correo_confirmacion %}
+                    Puedes enviar tu comprobante a <strong>{{ cuenta.correo_confirmacion }}</strong>.
+                    {% endif %}
+                </p>
+                <form method="post" action="{% url 'billing:crear_pedido_transferencia' cuenta.banco %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-check2-circle"></i> Ya realicé la transferencia
+                    </button>
+                </form>
+            </div>
+            {% endfor %}
+
+            <div id="panel-vacio" class="text-center text-muted py-4 metodo-panel">
+                <i class="bi bi-hand-index-thumb fs-2 d-block mb-2"></i>
+                Elige una tarjeta arriba para continuar con tu pago.
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* ===== Wallet card stack ===== */
+    .wallet-shell {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 30px 10px 10px;
+        background: var(--light);
+        border-radius: var(--radius);
+    }
+    .wallet-stack {
+        position: relative;
+        width: 280px;
+        height: 170px;
+    }
+    .wallet-card {
+        position: absolute;
+        top: calc(var(--i) * 14px);
+        left: 50%;
+        transform: translateX(-50%) scale(calc(1 - var(--i) * 0.04));
+        width: 260px;
+        height: 150px;
+        border-radius: 18px;
+        padding: 16px 18px;
+        color: #fff;
+        cursor: pointer;
+        box-shadow: var(--shadow-lg);
+        transition: transform .35s ease, top .35s ease, box-shadow .35s ease, filter .35s ease;
+        z-index: calc(10 - var(--i));
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .wallet-card--pacifico   { background: linear-gradient(135deg, #003366 0%, #0a5aa0 100%); }
+.wallet-card--pichincha  { background: linear-gradient(135deg, #ffd200 0%, #e6a800 100%); color: #1d3557; }
+.wallet-card--guayaquil  { background: linear-gradient(135deg, #7a1f2b 0%, #c62828 100%); }
+.wallet-card--paypal     { background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%); }
+.wallet-card--ficticia   { background: linear-gradient(135deg, #4a1d6b 0%, #8e2de2 100%); }
+.wallet-card--credito    { background: linear-gradient(135deg, #0f5132 0%, #2e9e5b 100%); }
+
+.wallet-card {
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+    
+
+    .wallet-card:hover { filter: brightness(1.08); }
+    .wallet-card.is-active {
+        top: -18px;
+        transform: translateX(-50%) scale(1.06);
+        box-shadow: 0 16px 32px rgba(0,0,0,0.28);
+        z-index: 20;
+    }
+    .wallet-card__top { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.3px; }
+    .wallet-card__meta-label { font-size: 0.75rem; opacity: 0.85; }
+
+    /* ===== Payment panels ===== */
+    .metodo-panel { animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .datos-cuenta { background: var(--light); border-radius: var(--radius-sm); padding: 14px 16px; }
+    .dato-fila { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem; }
+    .dato-fila:last-child { border-bottom: none; }
+    .dato-fila span { color: var(--text-muted); }
+</style>
+
+{% csrf_token %}
+<script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency={{ paypal_currency }}"></script>
+<script>
+(function () {
+    const total = "{{ total_paypal }}";
+    const mensajeBox = document.getElementById('paypal-mensaje');
+    const procesandoBox = document.getElementById('paypal-procesando');
+    const cartas = document.querySelectorAll('.wallet-card');
+    const paneles = document.querySelectorAll('.metodo-panel');
+    const panelVacio = document.getElementById('panel-vacio');
+    let paypalRenderizado = false;
+
+    function mostrarPanel(metodo) {
+        paneles.forEach(p => p.classList.add('d-none'));
+        const panel = document.getElementById('panel-' + metodo);
+        if (panel) {
+            panel.classList.remove('d-none');
+        } else {
+            panelVacio.classList.remove('d-none');
+        }
+    }
+
+    cartas.forEach(function (carta) {
+        carta.addEventListener('click', function () {
+            cartas.forEach(c => c.classList.remove('is-active'));
+            carta.classList.add('is-active');
+            const metodo = carta.dataset.metodo;
+            mostrarPanel(metodo);
+            if (metodo === 'paypal' && !paypalRenderizado) {
+                renderizarBotonesPaypal();
+                paypalRenderizado = true;
+            }
+        });
+    });
+
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return null;
+    }
+
+    function mostrarError(msg) {
+        mensajeBox.textContent = msg;
+        mensajeBox.classList.remove('d-none');
+    }
+
+    function renderizarBotonesPaypal() {
+        paypal.Buttons({
+            style: { layout: 'vertical', color: 'gold', shape: 'rect', label: 'paypal' },
+
+            createOrder: function (data, actions) {
+                return actions.order.create({
+                    purchase_units: [{ amount: { value: total } }]
+                });
+            },
+
+            onApprove: function (data, actions) {
+                procesandoBox.classList.remove('d-none');
+                return actions.order.capture().then(function (details) {
+                    const payerEmail = (details.payer && details.payer.email_address) || '';
+
+                    return fetch("{% url 'billing:procesar_pago_paypal' %}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken'),
+                        },
+                        body: JSON.stringify({
+                            orderID: data.orderID,
+                            payer_email: payerEmail,
+                        }),
+                    })
+                    .then(response => response.json())
+                    .then(resultado => {
+                        procesandoBox.classList.add('d-none');
+                        if (resultado.ok) {
+                            window.location.href = "{% url 'billing:mis_pedidos' %}";
+                        } else {
+                            mostrarError(resultado.error || 'No se pudo registrar el pedido.');
+                        }
+                    })
+                    .catch(function (err) {
+                        procesandoBox.classList.add('d-none');
+                        console.error('Error guardando el pedido en el servidor:', err);
+                        mostrarError('El pago se realizó en PayPal, pero hubo un problema guardando el pedido. Revisa la consola (F12) para más detalle.');
+                    });
+                }).catch(function (err) {
+                    procesandoBox.classList.add('d-none');
+                    console.error('Error capturando la orden de PayPal:', err);
+                    mostrarError('No se pudo capturar el pago en PayPal. Revisa la consola (F12) para más detalle.');
+                });
+            },
+
+            onError: function (err) {
+                procesandoBox.classList.add('d-none');
+                console.error('Error del SDK de PayPal:', err);
+                mostrarError('Ocurrió un error al procesar el pago con PayPal. Revisa la consola (F12) para ver el detalle técnico.');
+            },
+        }).render('#paypal-button-container');
+    }
+})();
+</script>
+{% endblock %}

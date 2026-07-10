@@ -1,0 +1,377 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Grupos - Sistema de Ventas{% endblock %}
+{% block page_title %}<i class="bi bi-collection"></i> Grupos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Gestión de Grupos</h4>
+        <p class="text-muted mb-0">Administra las categorías de productos</p>
+    </div>
+    <a href="{% url 'billing:crear_grupo' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Nuevo Grupo
+    </a>
+</div>
+
+<div class="card shadow">
+    <div class="card-body p-0">
+        <div class="px-3 pt-3">
+            <!-- BUSCADOR PREMIUM -->
+            <div class="buscador-premium" id="buscador-grupos">
+                <div class="buscador-input-wrap">
+                    <i class="bi bi-search buscador-icono"></i>
+                    <input type="text"
+                           class="buscador-input"
+                           id="buscadorInput-grupos"
+                           placeholder="Buscar grupo..."
+                           autocomplete="off">
+                    <i class="bi bi-x-circle-fill buscador-limpiar" id="buscadorLimpiar-grupos" style="display:none;"></i>
+                </div>
+
+                <div class="buscador-dropdown" id="buscadorDropdown-grupos">
+                    <div class="buscador-seccion" id="buscadorSugerenciasWrap-grupos" style="display:none;">
+                        <div class="buscador-seccion-titulo">Sugerencias</div>
+                        <div id="buscadorSugerencias-grupos"></div>
+                    </div>
+                    <div class="buscador-seccion" id="buscadorRecientesWrap-grupos" style="display:none;">
+                        <div class="buscador-seccion-titulo">
+                            Búsquedas recientes
+                            <span class="buscador-limpiar-recientes" id="buscadorLimpiarRecientes-grupos">Limpiar</span>
+                        </div>
+                        <div id="buscadorRecientes-grupos" class="buscador-chips"></div>
+                    </div>
+                </div>
+
+                <div class="buscador-contador" id="buscadorContador-grupos"></div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="tablaGrupos">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td><strong>{{ item.nombre }}</strong></td>
+                        <td>
+                            {% if item.activo %}
+                                <span class="badge bg-success">Activo</span>
+                            {% else %}
+                                <span class="badge bg-danger">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'billing:editar_grupo' item.pk %}" class="btn btn-sm btn-warning me-1">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'billing:eliminar_grupo' item.pk %}" class="btn btn-sm btn-danger">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center py-4 text-muted">
+                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                            No hay grupos registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .buscador-premium { position: relative; margin-bottom: 1.25rem; max-width: 420px; }
+    .buscador-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        background: var(--input-bg, #fff);
+        border: 2px solid var(--border, #439e6c);
+        border-radius: var(--radius, 12px);
+        transition: border-color .2s, box-shadow .2s;
+    }
+    .buscador-input-wrap:focus-within {
+        border-color: var(--primary, #0d3b2e);
+        box-shadow: 0 0 0 3px rgba(13, 59, 46, .12);
+    }
+    .buscador-icono { position: absolute; left: 14px; color: var(--text-muted, #5b7268); font-size: .95rem; }
+    .buscador-input {
+        width: 100%;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--text-main, #0f2a22);
+        padding: .65rem .75rem .65rem 2.4rem;
+        font-size: .95rem;
+        border-radius: var(--radius, 12px);
+    }
+    .buscador-limpiar {
+        position: absolute; right: 14px; cursor: pointer;
+        color: var(--text-muted, #5b7268); font-size: .9rem;
+    }
+    .buscador-limpiar:hover { color: var(--danger, #ef4444); }
+
+    .buscador-dropdown {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0; right: 0;
+        background: var(--card-bg, #fff);
+        border: 1px solid var(--border, #000000);
+        border-radius: var(--radius, 12px);
+        box-shadow: var(--shadow-lg, 0 8px 24px rgba(0,0,0,.12));
+        z-index: 50;
+        display: none;
+        overflow: hidden;
+        max-height: 320px;
+        overflow-y: auto;
+    }
+    .buscador-dropdown.activo { display: block; }
+
+    .buscador-seccion { padding: .6rem .9rem; }
+    .buscador-seccion + .buscador-seccion { border-top: 1px solid var(--border, #d8ece1); }
+    .buscador-seccion-titulo {
+        font-size: .7rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        font-weight: 700;
+        color: var(--text-muted, #5b7268);
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: .4rem;
+    }
+    .buscador-limpiar-recientes {
+        text-transform: none;
+        font-weight: 600;
+        color: var(--primary, #0d3b2e);
+        cursor: pointer;
+        font-size: .72rem;
+    }
+    .buscador-limpiar-recientes:hover { text-decoration: underline; }
+
+    .buscador-sugerencia {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        padding: .45rem .4rem;
+        border-radius: var(--radius-sm, 8px);
+        cursor: pointer;
+        color: var(--text-main, #0f2a22);
+        font-size: .9rem;
+    }
+    .buscador-sugerencia:hover { background: var(--body-bg, #1b1e1c); }
+    .buscador-sugerencia i { color: var(--text-muted, #5b7268); font-size: .85rem; }
+    .buscador-sugerencia mark { background: var(--warning, #facc15); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+    .buscador-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .buscador-chip {
+        background: var(--body-bg, #f1f8f4);
+        border: 1px solid var(--border, #d8ece1);
+        color: var(--text-main, #0f2a22);
+        padding: .3rem .65rem;
+        border-radius: 999px;
+        font-size: .8rem;
+        cursor: pointer;
+        transition: background .15s;
+    }
+    .buscador-chip:hover { background: var(--secondary, #d9f99d); }
+
+    .buscador-contador { font-size: .78rem; color: var(--text-muted, #5b7268); margin-top: .35rem; min-height: 1em; }
+
+    .buscador-fila-oculta { display: none !important; }
+</style>
+
+<script>
+(function () {
+    const ID = "grupos";
+    const TABLA_ID = "tablaGrupos";
+    const STORAGE_KEY = "recientes_" + ID;
+    const MAX_RECIENTES = 6;
+    const MAX_SUGERENCIAS = 6;
+
+    const input = document.getElementById("buscadorInput-" + ID);
+    const limpiarBtn = document.getElementById("buscadorLimpiar-" + ID);
+    const dropdown = document.getElementById("buscadorDropdown-" + ID);
+    const sugerenciasWrap = document.getElementById("buscadorSugerenciasWrap-" + ID);
+    const sugerenciasBox = document.getElementById("buscadorSugerencias-" + ID);
+    const recientesWrap = document.getElementById("buscadorRecientesWrap-" + ID);
+    const recientesBox = document.getElementById("buscadorRecientes-" + ID);
+    const limpiarRecientesBtn = document.getElementById("buscadorLimpiarRecientes-" + ID);
+    const contador = document.getElementById("buscadorContador-" + ID);
+    const tabla = document.getElementById(TABLA_ID);
+
+    if (!input || !tabla) return;
+
+    const tbody = tabla.querySelector('tbody');
+    const filas = Array.from(tbody ? tbody.querySelectorAll('tr') : []);
+
+    function normalizar(texto) {
+        return (texto || '')
+            .toString()
+            .toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function getRecientes() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        } catch (e) { return []; }
+    }
+
+    function guardarReciente(termino) {
+        if (!termino.trim()) return;
+        let recientes = getRecientes().filter(t => t.toLowerCase() !== termino.toLowerCase());
+        recientes.unshift(termino);
+        recientes = recientes.slice(0, MAX_RECIENTES);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(recientes));
+    }
+
+    function renderRecientes() {
+        const recientes = getRecientes();
+        if (recientes.length === 0) {
+            recientesWrap.style.display = 'none';
+            return;
+        }
+        recientesWrap.style.display = 'block';
+        recientesBox.innerHTML = recientes.map(t =>
+            `<span class="buscador-chip" data-valor="${t.replace(/"/g, '&quot;')}">${t}</span>`
+        ).join('');
+        recientesBox.querySelectorAll('.buscador-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                input.value = chip.dataset.valor;
+                aplicarFiltro(chip.dataset.valor, true);
+                cerrarDropdown();
+            });
+        });
+    }
+
+    function resaltar(texto, query) {
+        if (!query) return texto;
+        const idx = normalizar(texto).indexOf(normalizar(query));
+        if (idx === -1) return texto;
+        return texto.slice(0, idx) + '<mark>' + texto.slice(idx, idx + query.length) + '</mark>' + texto.slice(idx + query.length);
+    }
+
+    function renderSugerencias(query) {
+        if (!query) {
+            sugerenciasWrap.style.display = 'none';
+            return;
+        }
+        const q = normalizar(query);
+        const vistos = new Set();
+        const candidatos = [];
+
+        filas.forEach(fila => {
+            const primeraCelda = fila.querySelector('td');
+            if (!primeraCelda) return;
+            const texto = primeraCelda.innerText.trim();
+            const clave = normalizar(texto);
+            if (texto && clave.includes(q) && !vistos.has(clave)) {
+                vistos.add(clave);
+                candidatos.push(texto);
+            }
+        });
+
+        if (candidatos.length === 0) {
+            sugerenciasWrap.style.display = 'none';
+            return;
+        }
+
+        sugerenciasWrap.style.display = 'block';
+        sugerenciasBox.innerHTML = candidatos.slice(0, MAX_SUGERENCIAS).map(texto =>
+            `<div class="buscador-sugerencia" data-valor="${texto.replace(/"/g, '&quot;')}">
+                <i class="bi bi-search"></i>${resaltar(texto, query)}
+            </div>`
+        ).join('');
+
+        sugerenciasBox.querySelectorAll('.buscador-sugerencia').forEach(item => {
+            item.addEventListener('click', () => {
+                input.value = item.dataset.valor;
+                aplicarFiltro(item.dataset.valor, true);
+                cerrarDropdown();
+            });
+        });
+    }
+
+    function aplicarFiltro(query, guardar) {
+        const q = normalizar(query);
+        let visibles = 0;
+
+        filas.forEach(fila => {
+            const texto = normalizar(fila.innerText);
+            const coincide = q === '' || texto.includes(q);
+            fila.classList.toggle('buscador-fila-oculta', !coincide);
+            if (coincide) visibles++;
+        });
+
+        limpiarBtn.style.display = query ? 'block' : 'none';
+        contador.textContent = query ? `${visibles} resultado${visibles === 1 ? '' : 's'} de ${filas.length}` : '';
+
+        if (guardar && query.trim()) {
+            guardarReciente(query.trim());
+        }
+    }
+
+    function abrirDropdown() {
+        dropdown.classList.add('activo');
+    }
+    function cerrarDropdown() {
+        dropdown.classList.remove('activo');
+    }
+
+    input.addEventListener('input', () => {
+        const valor = input.value;
+        aplicarFiltro(valor, false);
+        renderSugerencias(valor);
+        renderRecientes();
+        abrirDropdown();
+    });
+
+    input.addEventListener('focus', () => {
+        renderRecientes();
+        renderSugerencias(input.value);
+        abrirDropdown();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!document.getElementById('buscador-' + ID).contains(e.target)) {
+            cerrarDropdown();
+        }
+    });
+
+    limpiarBtn.addEventListener('click', () => {
+        input.value = '';
+        aplicarFiltro('', false);
+        input.focus();
+    });
+
+    limpiarRecientesBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        localStorage.removeItem(STORAGE_KEY);
+        renderRecientes();
+    });
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            aplicarFiltro(input.value, true);
+            renderRecientes();
+            cerrarDropdown();
+        }
+        if (e.key === 'Escape') {
+            cerrarDropdown();
+            input.blur();
+        }
+    });
+})();
+</script>
+{% endblock %}

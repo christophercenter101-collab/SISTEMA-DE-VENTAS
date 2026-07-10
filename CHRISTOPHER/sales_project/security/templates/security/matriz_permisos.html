@@ -1,0 +1,119 @@
+{% extends 'billing/base.html' %}
+{% load security_tags %}
+
+{% block title %}Matriz de Permisos{% endblock %}
+{% block page_title %}<i class="bi bi-grid-3x3-gap"></i> Matriz de Permisos{% endblock %}
+
+{% block content %}
+<div class="card shadow">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h5 class="mb-0"><i class="bi bi-grid-3x3-gap me-2"></i>Permisos por Rol</h5>
+        <div>
+            <a href="{% url 'security:lista_permisos' %}" class="btn btn-sm btn-outline-light">
+    <i class="bi bi-arrow-left me-1"></i>Volver a permisos
+
+            </a>
+        </div>
+    </div>
+
+    <div class="card-body p-3">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        {% if not roles %}
+        <p class="text-muted text-center py-4">
+            Todavía no hay roles creados. <a href="{% url 'security:crear_rol' %}">Crea uno primero</a>.
+        </p>
+        {% else %}
+
+        <form method="post" id="formMatriz">
+            {% csrf_token %}
+            <div class="table-responsive" style="max-height: 75vh;">
+                <table class="table table-bordered table-hover mb-0" id="tablaMatriz">
+                    <thead>
+                        <tr class="table-dark">
+                            <th style="position: sticky; left: 0; z-index: 3; background: inherit; min-width: 260px;">
+                                Permiso
+                            </th>
+                            {% for rol in roles %}
+                            <th class="text-center" style="min-width: 120px;">
+                                {{ rol.name }}<br>
+                                <button type="button" class="btn btn-sm btn-outline-light mt-1 btn-marcar-todo"
+                                        data-rol="{{ rol.id }}">
+                                    Marcar todo
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-light mt-1 btn-desmarcar-todo"
+                                        data-rol="{{ rol.id }}">
+                                    Ninguno
+                                </button>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for grupo in grupos %}
+                        <tr class="table-secondary">
+                            <td colspan="{{ roles|length|add:1 }}" class="fw-bold text-uppercase small"
+                                style="position: sticky; left: 0;">
+                                {{ grupo.modelo }}
+                            </td>
+                        </tr>
+                        {% for permiso in grupo.permisos %}
+                        <tr>
+                            <td style="position: sticky; left: 0; z-index: 1; background: var(--card-bg);">
+                                {{ permiso.nombre_es }}
+<br><small class="text-muted">{{ permiso.codename|codename_es }}</small>
+                            </td>
+                            {% for rol in roles %}
+                            <td class="text-center align-middle">
+                                <input type="checkbox"
+                                       class="form-check-input chk-permiso"
+                                       data-rol="{{ rol.id }}"
+                                       name="rol_{{ rol.id }}"
+                                       value="{{ permiso.id }}"
+                                       {% if permiso.id in permisos_por_rol|get_item:rol.id %}checked{% endif %}>
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-3 text-end">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-2"></i>Guardar cambios
+                </button>
+            </div>
+        </form>
+
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.btn-marcar-todo').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const rolId = btn.dataset.rol;
+            document.querySelectorAll('.chk-permiso[data-rol="' + rolId + '"]').forEach(function (chk) {
+                chk.checked = true;
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-desmarcar-todo').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const rolId = btn.dataset.rol;
+            document.querySelectorAll('.chk-permiso[data-rol="' + rolId + '"]').forEach(function (chk) {
+                chk.checked = false;
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

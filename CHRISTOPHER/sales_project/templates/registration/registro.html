@@ -1,0 +1,207 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Registrarse - Sistema de Ventas{% endblock %}
+{% block page_title %}<i class="bi bi-person-plus"></i> Crear Cuenta{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header text-center" style="background: var(--gradient-3); color: white;">
+                <i class="bi bi-person-plus" style="font-size: 2.5rem;"></i>
+                <h5 class="mt-2 mb-0">Crear Cuenta</h5>
+                <p class="mb-0 opacity-75" style="font-size: 0.85rem;">Únete al Sistema de Ventas</p>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" id="formRegistro">
+                    {% csrf_token %}
+{% if email_ya_verificado %}
+<input type="hidden" id="emailYaVerificado" value="{{ email_ya_verificado }}">
+{% endif %}
+                    {% for field in form %}
+
+                        {% if field.name == 'email' %}
+                        <div class="mb-2">
+                            <label class="form-label fw-bold">{{ field.label }}</label>
+                            <div class="input-group">
+                                {{ field }}
+                                <button type="button" id="btnEnviarCodigo" class="btn btn-outline-success">
+                                    <i class="bi bi-send me-1"></i>Enviar
+                                </button>
+                            </div>
+                            <small class="text-muted">{{ field.help_text }}</small>
+                            {% for error in field.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                            <div id="mensajeEnvioCodigo" class="small mt-1"></div>
+                        </div>
+
+                        <!-- Código de verificación: se confirma junto al correo, antes de terminar el formulario -->
+                        <div class="mb-3" id="bloqueCodigo" style="display:none;">
+                            <label class="form-label fw-bold">Código de verificación</label>
+                            <div class="input-group">
+                                <input type="text" id="inputCodigo" maxlength="6" class="form-control text-center"
+                                       style="letter-spacing: 6px;" placeholder="000000" inputmode="numeric">
+                                <button type="button" id="btnVerificarCodigo" class="btn btn-outline-success">
+                                    <i class="bi bi-check-circle me-1"></i>Verificar
+                                </button>
+                            </div>
+                            <small class="text-muted">Ingresa el código de 6 dígitos que enviamos a tu correo.</small>
+                            <div id="mensajeVerificacion" class="small mt-1"></div>
+                        </div>
+
+                        {% else %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">{{ field.label }}</label>
+                            {{ field }}
+                            <small class="text-muted">{{ field.help_text }}</small>
+                            {% for error in field.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                    {% endfor %}
+                    <button type="submit" id="btnRegistrarse" class="btn btn-success w-100 py-2" disabled>
+                        <i class="bi bi-person-plus me-2"></i>Registrarse
+                    </button>
+                    <small class="text-muted d-block text-center mt-2" id="ayudaBoton">
+                        Verifica tu correo con el código para poder registrarte.
+                    </small>
+                </form>
+                <p class="mt-3 text-center text-muted">
+                    ¿Ya tienes cuenta? <a href="{% url 'login' %}" style="color: var(--success); font-weight: 600;">Iniciar Sesión</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const emailInput      = document.querySelector('#formRegistro input[name="email"]');
+    const btnEnviar       = document.getElementById('btnEnviarCodigo');
+    const mensajeEnvio    = document.getElementById('mensajeEnvioCodigo');
+    const bloqueCodigo    = document.getElementById('bloqueCodigo');
+    const inputCodigo     = document.getElementById('inputCodigo');
+    const btnVerificar    = document.getElementById('btnVerificarCodigo');
+    const mensajeVerif    = document.getElementById('mensajeVerificacion');
+    const btnRegistrarse  = document.getElementById('btnRegistrarse');
+    const ayudaBoton      = document.getElementById('ayudaBoton');
+    const csrfToken       = document.querySelector('#formRegistro [name=csrfmiddlewaretoken]').value;
+
+    let correoVerificado = null; // guarda el correo ya confirmado
+// Si venimos de un reload por otro error del formulario (ej. contraseña),
+    // y este correo ya estaba verificado, restauramos ese estado sin pedir el código de nuevo.
+    const emailPrevio = document.getElementById('emailYaVerificado');
+    if (emailPrevio && emailInput.value.trim().toLowerCase() === emailPrevio.value.trim().toLowerCase()) {
+        correoVerificado = emailPrevio.value.trim().toLowerCase();
+        bloqueCodigo.style.display = 'block';
+        inputCodigo.disabled = true;
+        inputCodigo.placeholder = '••••••';
+        btnVerificar.disabled = true;
+        btnVerificar.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Verificado';
+        mostrarMensaje(mensajeVerif, 'Este correo ya fue verificado. Solo corrige la contraseña.', 'ok');
+        btnRegistrarse.disabled = false;
+        ayudaBoton.style.display = 'none';
+        btnEnviar.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Verificado';
+        btnEnviar.disabled = true;
+    }
+    function mostrarMensaje(el, texto, tipo) {
+        el.textContent = texto;
+        el.className = 'small mt-1 text-' + (tipo === 'ok' ? 'success' : 'danger');
+    }
+
+    // Si el usuario cambia el correo después de verificarlo, hay que volver a verificar
+    emailInput.addEventListener('input', function () {
+        if (correoVerificado !== null && emailInput.value.trim().toLowerCase() !== correoVerificado) {
+            correoVerificado = null;
+            btnRegistrarse.disabled = true;
+            ayudaBoton.style.display = 'block';
+            mensajeVerif.textContent = '';
+            inputCodigo.value = '';
+            inputCodigo.disabled = false;
+        }
+    });
+
+    btnEnviar.addEventListener('click', function () {
+        const email = emailInput.value.trim();
+        if (!email) {
+            mostrarMensaje(mensajeEnvio, 'Escribe tu correo primero.', 'error');
+            return;
+        }
+
+        btnEnviar.disabled = true;
+        btnEnviar.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Enviando...';
+
+        fetch('{% url "security:ajax_enviar_codigo_email" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: 'email=' + encodeURIComponent(email) + '&csrfmiddlewaretoken=' + encodeURIComponent(csrfToken),
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) {
+                mostrarMensaje(mensajeEnvio, data.mensaje, 'ok');
+                bloqueCodigo.style.display = 'block';
+                inputCodigo.focus();
+            } else {
+                mostrarMensaje(mensajeEnvio, data.error, 'error');
+            }
+        })
+        .catch(() => mostrarMensaje(mensajeEnvio, 'Error al enviar el código. Intenta de nuevo.', 'error'))
+        .finally(() => {
+            btnEnviar.disabled = false;
+            btnEnviar.innerHTML = '<i class="bi bi-send me-1"></i>Reenviar';
+        });
+    });
+
+    btnVerificar.addEventListener('click', function () {
+        const email  = emailInput.value.trim();
+        const codigo = inputCodigo.value.trim();
+
+        if (!codigo) {
+            mostrarMensaje(mensajeVerif, 'Ingresa el código que te enviamos.', 'error');
+            return;
+        }
+
+        btnVerificar.disabled = true;
+        btnVerificar.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Verificando...';
+
+        fetch('{% url "security:ajax_verificar_codigo_email" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: 'email=' + encodeURIComponent(email) + '&codigo=' + encodeURIComponent(codigo) +
+                  '&csrfmiddlewaretoken=' + encodeURIComponent(csrfToken),
+        })
+        .then(r => r.json())
+        .then(data => {
+    if (data.ok) {
+        mostrarMensaje(mensajeVerif, data.mensaje, 'ok');
+        correoVerificado = email.toLowerCase();
+        btnRegistrarse.disabled = false;
+        ayudaBoton.style.display = 'none';
+        inputCodigo.disabled = true;
+        btnVerificar.disabled = true;
+        btnVerificar.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>Verificado';
+    } else {
+                mostrarMensaje(mensajeVerif, data.error, 'error');
+                btnVerificar.disabled = false;
+                btnVerificar.innerHTML = '<i class="bi bi-check-circle me-1"></i>Verificar';
+            }
+        })
+        .catch(() => {
+            mostrarMensaje(mensajeVerif, 'Error al verificar. Intenta de nuevo.', 'error');
+            btnVerificar.disabled = false;
+            btnVerificar.innerHTML = '<i class="bi bi-check-circle me-1"></i>Verificar';
+        });
+    });
+});
+</script>
+{% endblock %}

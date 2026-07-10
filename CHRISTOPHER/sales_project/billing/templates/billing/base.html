@@ -1,0 +1,610 @@
+{% load security_tags %}
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sistema de Ventas{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+    --primary: #0d3b2e;
+    --primary-light: #14532d;
+    --secondary: #d9f99d;
+    --accent: #ff6b35;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #facc15;
+    --info: #2dd4bf;
+    --dark: #0a1f1a;
+    --light: #f7fdf8;
+    --sidebar-bg: #0a1f1a;
+    --sidebar-hover: #14532d;
+    --card-bg: #ffffff;
+    --text-main: #0f2a22;
+    --text-muted: #5b7268;
+    --border: #d8ece1;
+    --gradient-1: linear-gradient(135deg, #0d3b2e 0%, #14532d 100%);
+    --gradient-2: linear-gradient(135deg, #ff6b35 0%, #d9f99d 100%);
+    --gradient-3: linear-gradient(135deg, #2dd4bf 0%, #0a1f1a 100%);
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --body-bg: #f1f8f4;
+    --input-bg: #ffffff;
+    --table-header-bg: linear-gradient(135deg, #0d3b2e 0%, #14532d 100%);
+    --badge-bg-light: #f7fdf8;
+    --badge-text-light: #0f2a22;
+}
+
+/* ===== TEMA OSCURO ===== */
+[data-theme="dark"] {
+    --primary: #4ade80;
+    --primary-light: #86efac;
+    --secondary: #ff8c42;
+    --accent: #ff6b35;
+    --success: #4ade80;
+    --danger: #f87171;
+    --warning: #facc15;
+    --info: #2dd4bf;
+    --dark: #061410;
+    --light: #10241d;
+    --sidebar-bg: #061410;
+    --sidebar-hover: #10241d;
+    --card-bg: #0f2a22;
+    --text-main: #eafff2;
+    --text-muted: #8fb5a3;
+    --border: #1f4536;
+    --gradient-1: linear-gradient(135deg, #0d3b2e 0%, #061410 100%);
+    --gradient-2: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%);
+    --gradient-3: linear-gradient(135deg, #4ade80 0%, #14532d 100%);
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 24px rgba(0,0,0,0.5);
+
+        }
+
+        [data-theme="dark"] body {
+            background-color: #0f172a;
+            color: var(--text-main);
+        }
+
+        /* ... (mantén todo tu CSS de tema oscuro igual) ... */
+
+        * { font-family: 'Inter', sans-serif; }
+        body { background-color: var(--body-bg); color: var(--text-main); transition: background-color 0.3s ease, color 0.3s ease; }
+        /* Blobs de color detrás del panel para que se note el efecto vidrio */
+        body::before, body::after {
+            content: ''; position: fixed; z-index: -1; border-radius: 50%; pointer-events: none;
+        }
+        body::before {
+            top: -12%; left: -8%; width: 45%; height: 55%;
+            background: var(--gradient-1); filter: blur(90px); opacity: .35;
+        }
+        body::after {
+            bottom: -15%; left: -5%; width: 40%; height: 50%;
+            background: var(--gradient-2); filter: blur(100px); opacity: .22;
+        }
+        /* SIDEBAR — estilo vidrio (glassmorphism) */
+        .sidebar {
+            position: fixed; top: 20px; left: 20px; bottom: 20px;
+            width: 250px;
+            background: color-mix(in srgb, var(--sidebar-bg) 65%, transparent);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid rgba(255,255,255,0.10);
+            border-radius: 24px;
+            z-index: 1000; transition: all 0.3s ease;
+            box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,0.08);
+            overflow-y: auto;
+        }
+        .sidebar-brand {
+            padding: 22px 20px; color: white; font-size: 1.3rem;
+            font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.10);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar-brand i { font-size: 1.7rem; color: var(--secondary); }
+
+        /* SECCIÓN DE USUARIO EN SIDEBAR */
+        .sidebar-user {
+            margin: 14px 14px 0; padding: 16px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px;
+            text-align: center;
+        }
+        .sidebar-user-avatar {
+            width: 56px; height: 56px; border-radius: 50%;
+            background: var(--gradient-2);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 10px; font-size: 1.4rem; color: white;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+        }
+        .sidebar-user-name {
+            color: white; font-weight: 600; font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+        .sidebar-user-role {
+            display: inline-block;
+            padding: 4px 12px; border-radius: 50px;
+            font-size: 0.7rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .role-admin { background: #e74c3c; color: white; }
+        .role-seller { background: #f39c12; color: white; }
+        .role-buyer { background: #27ae60; color: white; }
+        .role-super { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+
+        .sidebar-nav { padding: 16px 14px; display: flex; flex-direction: column; gap: 6px; }
+        .sidebar-nav .nav-item { margin: 0; }
+        .sidebar-nav .nav-link {
+            color: rgba(255,255,255,0.75); padding: 12px 16px;
+            border-radius: 50px; transition: all 0.25s ease;
+            display: flex; align-items: center; gap: 12px;
+            font-weight: 500; text-decoration: none;
+            background: transparent; border: 1px solid transparent;
+        }
+        .sidebar-nav .nav-link:hover {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.14);
+            transform: translateX(3px); color: white;
+        }
+        .sidebar-nav .nav-link.active {
+            background: color-mix(in srgb, var(--secondary) 88%, white 12%);
+            color: #1a1a1a;
+            box-shadow: 0 4px 16px color-mix(in srgb, var(--secondary) 55%, transparent);
+            border-color: transparent; transform: translateX(0);
+        }
+        .sidebar-nav .nav-link i { font-size: 1.05rem; width: 22px; text-align: center; }
+
+        /* SECCIÓN DE MENÚ */
+        .menu-section-title {
+            color: rgba(255,255,255,0.4);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+            padding: 14px 18px 6px;
+            margin-top: 4px;
+        }
+
+        /* TOPBAR */
+        .topbar {
+            position: fixed; top: 0; left: 290px; right: 0; height: 64px;
+            background: var(--card-bg); z-index: 999; padding: 0 28px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: var(--shadow-sm); border-bottom: 1px solid var(--border);
+            transition: background-color 0.3s ease;
+        }
+        .topbar-title { font-size: 1.25rem; font-weight: 600; color: var(--primary); }
+        .topbar-user { display: flex; align-items: center; gap: 16px; }
+        .user-badge {
+            background: var(--gradient-1); color: white;
+            padding: 8px 16px; border-radius: 50px; font-weight: 500;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .btn-logout {
+            background: transparent; border: 1px solid var(--border);
+            color: var(--text-muted); padding: 8px 16px;
+            border-radius: 50px; transition: all 0.2s;
+        }
+        .btn-logout:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+        /* MAIN CONTENT */
+        .main-content {
+            margin-left: 290px; margin-top: 64px; padding: 28px;
+            min-height: calc(100vh - 64px);
+        }
+
+        /* CARDS, TABLES, BUTTONS, etc. (mantén todo tu CSS igual) */
+        .card {
+            border: none; border-radius: var(--radius);
+            box-shadow: var(--shadow-md); background: var(--card-bg);
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s ease;
+            color: var(--text-main);
+        }
+        .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .card-header {
+            background: transparent; border-bottom: 1px solid var(--border);
+            padding: 20px 24px; font-weight: 600;
+            color: var(--text-main);
+        }
+        .card-body { padding: 24px; }
+
+        /* ... (resto de tu CSS se mantiene igual) ... */
+
+        /* RESPONSIVE */
+        @media (max-width: 991px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.show { transform: translateX(0); }
+            .topbar, .main-content, .footer { margin-left: 0; }
+            .topbar { left: 0; }
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.4s ease; }
+
+        /* THEME TOGGLE */
+        #themeToggle {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            transition: all 0.3s ease;
+        }
+        #themeToggle:hover {
+            transform: scale(1.1);
+            box-shadow: var(--shadow-md);
+        }
+
+        .text-muted { color: var(--text-muted) !important; }
+
+        /* ===== FORMULARIOS DINÁMICOS (dyn-*) ===== */
+        .dyn-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            background: var(--card-bg);
+        }
+        .dyn-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 15% 20%, rgba(255,255,255,0.06), transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(255,255,255,0.05), transparent 45%);
+            pointer-events: none;
+        }
+        .dyn-header {
+            background: var(--gradient-1);
+            padding: 1.25rem 1.75rem;
+            position: relative;
+            z-index: 1;
+            background-size: 200% 200%;
+            animation: dynShift 6s ease infinite;
+        }
+        @keyframes dynShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .dyn-header h5 {
+            color: #fff;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            margin: 0;
+            text-shadow: 0 1px 6px rgba(0,0,0,0.25);
+        }
+        .dyn-body { padding: 2.25rem; position: relative; z-index: 1; }
+        .dyn-field {
+            margin-bottom: 1.6rem;
+            opacity: 0;
+            transform: translateY(8px);
+            animation: dynFieldIn 0.45s ease forwards;
+        }
+        .dyn-field:nth-child(1)  { animation-delay: 0.03s; }
+        .dyn-field:nth-child(2)  { animation-delay: 0.08s; }
+        .dyn-field:nth-child(3)  { animation-delay: 0.13s; }
+        .dyn-field:nth-child(4)  { animation-delay: 0.18s; }
+        .dyn-field:nth-child(5)  { animation-delay: 0.23s; }
+        .dyn-field:nth-child(6)  { animation-delay: 0.28s; }
+        .dyn-field:nth-child(7)  { animation-delay: 0.33s; }
+        .dyn-field:nth-child(8)  { animation-delay: 0.38s; }
+        .dyn-field:nth-child(9)  { animation-delay: 0.43s; }
+        .dyn-field:nth-child(10) { animation-delay: 0.48s; }
+        @keyframes dynFieldIn { to { opacity: 1; transform: translateY(0); } }
+        .dyn-field label {
+            display: block; color: var(--primary); font-weight: 600;
+            font-size: 0.82rem; letter-spacing: 0.4px; text-transform: uppercase;
+            margin-bottom: 0.4rem;
+        }
+        .dyn-input-wrap { position: relative; display: flex; align-items: center; }
+        .dyn-input-wrap > i.dyn-icon {
+            position: absolute; left: 14px; color: var(--primary);
+            font-size: 1.05rem; z-index: 2; pointer-events: none;
+            transition: transform 0.25s ease;
+        }
+        .dyn-input-wrap:focus-within > i.dyn-icon { transform: scale(1.15); }
+        .dyn-input-wrap input:not([type="checkbox"]),
+        .dyn-input-wrap select,
+        .dyn-input-wrap textarea {
+            width: 100%;
+            padding: 0.6rem 0.85rem 0.6rem 2.6rem;
+            border: 2px solid var(--border);
+            background: var(--input-bg);
+            color: var(--text-main);
+            border-radius: var(--radius-sm);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.15s ease;
+            font-family: 'Inter', sans-serif;
+        }
+        .dyn-input-wrap textarea { padding-top: 0.75rem; }
+        .dyn-input-wrap select[multiple] { padding-top: 0.6rem; }
+        .dyn-input-wrap input:focus,
+        .dyn-input-wrap select:focus,
+        .dyn-input-wrap textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
+            transform: translateY(-1px);
+        }
+        .dyn-check {
+            display: flex; align-items: center; gap: 0.6rem;
+            background: var(--input-bg); border: 2px solid var(--border);
+            border-radius: var(--radius-sm); padding: 0.55rem 0.9rem;
+        }
+        .dyn-check input[type="checkbox"] { width: 2.4em; height: 1.3em; cursor: pointer; }
+        .dyn-check label { margin: 0; text-transform: none; font-weight: 500; color: var(--text-main); }
+        .dyn-help { display: block; color: var(--text-muted); font-size: 0.78rem; margin-top: 0.3rem; }
+        .dyn-error { color: var(--danger); font-size: 0.8rem; margin-top: 0.3rem; }
+        .btn-dyn-primary {
+            background: var(--gradient-1); border: none; color: #fff; font-weight: 600;
+            padding: 0.6rem 1.5rem; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn-dyn-primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); color: #fff; }
+        .btn-dyn-outline {
+            background: transparent; border: 2px solid var(--border); color: var(--text-muted);
+            font-weight: 600; padding: 0.55rem 1.4rem; border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+        }
+        .btn-dyn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- ===== SIDEBAR CON ROLES ===== -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-shop-window"></i>
+            <span>Sistema de Ventas</span>
+        </div>
+
+        <!-- Info del usuario logueado -->
+        {% if user.is_authenticated %}
+        <div class="sidebar-user">
+            <div class="sidebar-user-avatar">
+                <i class="bi bi-person-fill"></i>
+            </div>
+            <div class="sidebar-user-name">{{ user.first_name|default:user.username }}</div>
+            {% if user.is_superuser %}
+                <span class="sidebar-user-role role-super">Super Admin</span>
+            {% elif user|has_group:'Administrador' %}
+                <span class="sidebar-user-role role-admin">Administrador</span>
+            {% elif user|has_group:'Vendedor' %}
+                <span class="sidebar-user-role role-seller">Vendedor</span>
+            {% elif user|has_group:'Analista de Compras' %}
+                <span class="sidebar-user-role role-buyer">Analista de Compras</span>
+            {% else %}
+                <span class="sidebar-user-role bg-secondary">Sin Rol</span>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <ul class="sidebar-nav nav flex-column">
+            {% if user.is_authenticated %}
+            
+            <!-- ===== PRINCIPAL: Todos los roles ===== -->
+            <div class="menu-section-title">Principal</div>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" 
+                   href="{% url 'billing:inicio' %}">
+                    <i class="bi bi-speedometer2"></i> Panel Principal
+                </a>
+            </li>
+
+            <!-- ===== TIENDA: Todos los usuarios autenticados ===== -->
+            <div class="menu-section-title">Tienda</div>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'tienda' %}active{% endif %}"
+                   href="{% url 'billing:tienda' %}">
+                    <i class="bi bi-shop"></i> Comprar
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'ver_carrito' %}active{% endif %}"
+                   href="{% url 'billing:ver_carrito' %}">
+                    <i class="bi bi-cart3"></i> Mi Carrito
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'mis_pedidos' %}active{% endif %}"
+                   href="{% url 'billing:mis_pedidos' %}">
+                    <i class="bi bi-bag-check"></i> Mis Pedidos
+                </a>
+            </li>
+
+            <!-- ===== CATÁLOGO: Analista de Compras + Administrador ===== -->
+            {% if user|has_group:'Analista de Compras' or user|has_group:'Administrador' or user.is_superuser %}
+            <div class="menu-section-title">Catálogo</div>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'brand_list' %}active{% endif %}" 
+                   href="{% url 'billing:lista_marcas' %}">
+                    <i class="bi bi-tag"></i> Marcas
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'productgroup_list' %}active{% endif %}" 
+                   href="{% url 'billing:lista_grupos' %}">
+                    <i class="bi bi-collection"></i> Grupos
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'supplier_list' %}active{% endif %}" 
+                   href="{% url 'billing:lista_proveedores' %}">
+                    <i class="bi bi-truck"></i> Proveedores
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}" 
+                   href="{% url 'billing:lista_productos' %}">
+                    <i class="bi bi-box-seam"></i> Productos
+                </a>
+            </li>
+            {% endif %}
+
+            <!-- ===== VENTAS: Vendedor + Administrador ===== -->
+            {% if user|has_group:'Vendedor' or user|has_group:'Administrador' or user.is_superuser %}
+            <div class="menu-section-title">Ventas</div>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'customer_list' %}active{% endif %}" 
+                   href="{% url 'billing:lista_clientes' %}">
+                    <i class="bi bi-people"></i> Clientes
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'invoice_list' %}active{% endif %}" 
+                   href="{% url 'billing:lista_facturas' %}">
+                    <i class="bi bi-receipt"></i> Facturas
+                </a>
+                  <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'compras_pendientes' %}active{% endif %}"
+                        href="{% url 'pagos:compras_pendientes' %}">
+                    <i class="bi bi-cash-coin"></i> Pagos a Crédito
+                   </a>
+                    </li>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'lista_cuentas_bancarias' %}active{% endif %}"
+                   href="{% url 'billing:lista_cuentas_bancarias' %}">
+                    <i class="bi bi-bank2"></i> Cuentas Bancarias
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'gestion_pedidos' %}active{% endif %}"
+                   href="{% url 'billing:gestion_pedidos' %}">
+                    <i class="bi bi-clipboard-check"></i> Confirmar Pagos
+                </a>
+            </li>
+            {% endif %}
+
+            <!-- ===== SEGURIDAD: Solo Administrador ===== -->
+            {% if user|has_group:'Administrador' or user.is_superuser %}
+            <div class="menu-section-title">Seguridad</div>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'user_list' %}active{% endif %}" 
+                   href="{% url 'security:lista_usuarios' %}">
+                    <i class="bi bi-shield-lock"></i> Usuarios
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'group_list' %}active{% endif %}" 
+                   href="{% url 'security:lista_roles' %}">
+                    <i class="bi bi-person-badge"></i> Roles
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if request.resolver_match.url_name == 'permission_list' %}active{% endif %}" 
+                   href="{% url 'security:lista_permisos' %}">
+                    <i class="bi bi-key"></i> Permisos
+                </a>
+            </li>
+            {% endif %}
+
+            {% else %}
+            <!-- Usuario NO logueado -->
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'login' %}">
+                    <i class="bi bi-box-arrow-in-right"></i> Iniciar Sesión
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'security:registro' %}">
+                    <i class="bi bi-person-plus"></i> Registrarse
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+
+    <!-- ===== TOPBAR ===== -->
+    <header class="topbar">
+        <div class="topbar-title">
+            <i class="bi bi-grid-3x3-gap me-2" style="color: var(--secondary); cursor: pointer;" onclick="toggleSidebar()"></i>
+            {% block page_title %}Panel Principal{% endblock %}
+        </div>
+        <div class="topbar-user">
+            <!-- BOTÓN DE TEMA -->
+            <button id="themeToggle" class="btn rounded-circle" 
+                    style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;"
+                    title="Cambiar tema">
+                <i class="bi bi-moon-fill" id="themeIcon"></i>
+            </button>
+
+            {% if user.is_authenticated %}
+            <span class="user-badge">
+                <i class="bi bi-person-circle"></i> {{ user.username }}
+            </span>
+            <form method="post" action="{% url 'logout' %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-logout">
+                    <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
+                </button>
+            </form>
+            {% else %}
+            <a href="{% url 'login' %}" class="btn btn-primary"><i class="bi bi-box-arrow-in-right"></i> Iniciar Sesión</a>
+            <a href="{% url 'security:registro' %}" class="btn btn-success"><i class="bi bi-person-plus"></i> Registrarse</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content fade-in">
+        {% if messages %}
+            {% for m in messages %}
+            <div class="alert alert-{{ m.tags }} alert-dismissible fade show mb-4">
+                <i class="bi bi-info-circle me-2"></i>{{ m }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <i class="bi bi-code-slash"></i> Sistema de Ventas y Facturación — Django 5 | 2026
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('show');
+        }
+
+        // ===== TEMA CLARO/OSCURO =====
+        (function() {
+            const html = document.documentElement;
+            const toggleBtn = document.getElementById('themeToggle');
+            const icon = document.getElementById('themeIcon');
+
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            html.setAttribute('data-theme', savedTheme);
+            updateIcon(savedTheme);
+
+            toggleBtn.addEventListener('click', function() {
+                const current = html.getAttribute('data-theme');
+                const newTheme = current === 'light' ? 'dark' : 'light';
+                html.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                updateIcon(newTheme);
+            });
+
+            function updateIcon(theme) {
+                if (theme === 'dark') {
+                    icon.classList.remove('bi-moon-fill');
+                    icon.classList.add('bi-sun-fill');
+                    icon.style.color = '#fbbf24';
+                } else {
+                    icon.classList.remove('bi-sun-fill');
+                    icon.classList.add('bi-moon-fill');
+                    icon.style.color = '#1e3a5f';
+                }
+            }
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Proveedores - Sistema de Ventas{% endblock %}
+{% block page_title %}<i class="bi bi-truck"></i> Proveedores{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div><h4 class="mb-1">Gestión de Proveedores</h4><p class="text-muted mb-0">Administra tus proveedores</p></div>
+    <a href="{% url 'billing:crear_proveedor' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo Proveedor</a>
+</div>
+<div class="table-container">
+    <table class="table">
+        <thead><tr><th>Nombre</th><th>Contacto</th><th>Correo</th><th>Teléfono</th><th class="text-end">Acciones</th></tr></thead>
+        <tbody>
+            {% for item in items %}
+            <tr><td><strong>{{ item.nombre }}</strong></td><td>{{ item.contacto|default:"-" }}</td><td>{{ item.correo|default:"-" }}</td><td>{{ item.telefono|default:"-" }}</td>
+            <td class="text-end"><a href="{% url 'billing:editar_proveedor' item.pk %}" class="btn btn-sm btn-warning me-1"><i class="bi bi-pencil"></i></a><a href="{% url 'billing:eliminar_proveedor' item.pk %}" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></a></td></tr>
+            {% empty %}<tr><td colspan="5" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No hay proveedores registrados.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

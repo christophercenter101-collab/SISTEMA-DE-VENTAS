@@ -1,0 +1,43 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Rol{% endblock %}
+{% block page_title %}<i class="bi bi-person-badge"></i> {% if object %}Editar{% else %}Crear{% endif %} Rol{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header text-white" style="background: var(--gradient-1);">
+                <h4 class="mb-0">Rol</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Nombre del Rol</label>
+                        {{ form.name }}
+                    </div>
+                    {% if not object %}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Permisos</label>
+                        <div class="border rounded p-3" style="max-height: 300px; overflow-y: auto;">
+                            {{ form.permissions }}
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Los permisos de este rol se gestionan desde
+                        <a href="{% url 'security:matriz_permisos' %}">Matriz de Permisos</a>.
+                    </p>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-2"></i>Guardar
+                    </button>
+                    <a href="{% url 'security:lista_roles' %}" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

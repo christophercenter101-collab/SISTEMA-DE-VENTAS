@@ -1,0 +1,36 @@
+{% extends 'billing/base.html' %}
+{% block title %}Historial de Pagos{% endblock %}
+{% block page_title %}<i class="bi bi-clock-history"></i> Historial - Factura #{{ factura.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="mb-0"><strong>Cliente:</strong> {{ factura.cliente }} &nbsp;|&nbsp; <strong>Total:</strong> ${{ factura.total }} &nbsp;|&nbsp; <strong>Saldo:</strong> ${{ factura.saldo }} &nbsp;|&nbsp; <span class="badge {% if factura.estado == 'PAGADA' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ factura.get_estado_display }}</span></p>
+    {% if factura.estado != 'PAGADA' %}
+    <a href="{% url 'pagos:registrar_pago' factura.id %}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Nuevo Abono</a>
+    {% endif %}
+</div>
+
+<div class="table-container">
+    <table class="table">
+        <thead><tr><th>Fecha</th><th class="text-end">Valor</th><th>Observación</th><th class="text-end">Acciones</th></tr></thead>
+        <tbody>
+            {% for p in pagos %}
+            <tr>
+                <td>{{ p.fecha|date:"d/m/Y" }}</td>
+                <td class="text-end fw-bold" style="color: var(--success);">${{ p.valor }}</td>
+                <td>{{ p.observacion|default:"-" }}</td>
+                <td class="text-end">
+                    <a href="{% url 'pagos:editar_pago' p.pk %}" class="btn btn-sm btn-warning me-1"><i class="bi bi-pencil"></i></a>
+                    {% if factura.estado != 'PAGADA' %}
+                    <a href="{% url 'pagos:eliminar_pago' p.pk %}" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center py-4 text-muted">Sin pagos registrados aún.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<a href="{% url 'pagos:compras_pendientes' %}" class="btn btn-secondary mt-3"><i class="bi bi-arrow-left"></i> Volver</a>
+{% endblock %}

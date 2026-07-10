@@ -1,0 +1,69 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Factura #{{ factura.id }}{% endblock %}
+{% block page_title %}<i class="bi bi-receipt"></i> Factura #{{ factura.id }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background: var(--gradient-1); color: white;">
+                <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>Detalles de Factura</h5>
+                <span class="badge bg-light text-dark">#{{ factura.id }}</span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4 p-3 rounded" style="background: #f8f9fa;">
+                    <div class="col-md-6">
+                        <p class="mb-1"><strong><i class="bi bi-person me-2" style="color: var(--primary);"></i>Cliente:</strong> {{ factura.cliente.nombre_completo }}</p>
+                        <p class="mb-0"><strong><i class="bi bi-card-text me-2" style="color: var(--primary);"></i>Cédula/RUC:</strong> {{ factura.cliente.cedula }}</p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <p class="mb-1"><strong><i class="bi bi-calendar me-2" style="color: var(--primary);"></i>Fecha:</strong> {{ factura.fecha_factura|date:"d/m/Y H:i" }}</p>
+                        <p class="mb-0"><strong><i class="bi bi-hash me-2" style="color: var(--primary);"></i>Factura #:</strong> {{ factura.id }}</p>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead style="background: var(--gradient-1); color: white;"><tr><th>Producto</th><th class="text-center">Cant</th><th class="text-end">Precio Unit.</th><th class="text-end">Subtotal</th></tr></thead>
+                        <tbody>
+                            {% for detalle in factura.detalles.all %}
+                            <tr>
+                                <td><strong>{{ detalle.producto.nombre }}</strong></td>
+                                <td class="text-center">{{ detalle.cantidad }}</td>
+                                <td class="text-end">${{ detalle.precio_unitario }}</td>
+                                <td class="text-end fw-bold">${{ detalle.subtotal }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr><td colspan="3" class="text-end fw-bold">Subtotal:</td><td class="text-end">${{ factura.subtotal }}</td></tr>
+                            <tr><td colspan="3" class="text-end fw-bold">IVA (15%):</td><td class="text-end">${{ factura.iva }}</td></tr>
+                            <tr style="background: linear-gradient(135deg, #f4a261 0%, #e76f51 100%); color: white;">
+                                <td colspan="3" class="text-end fw-bold fs-5">TOTAL:</td>
+                                <td class="text-end fw-bold fs-5">${{ factura.total }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- BOTONES DE DESCARGA -->
+                <div class="mt-4 d-flex gap-2">
+                    <a href="{% url 'billing:lista_facturas' %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Volver
+                    </a>
+                    <a href="{% url 'billing:descargar_pdf' factura.pk %}" class="btn btn-danger">
+                        <i class="bi bi-file-earmark-pdf"></i> Descargar PDF
+                    </a>
+                    <a href="{% url 'billing:descargar_excel' factura.pk %}" class="btn btn-success">
+                        <i class="bi bi-file-earmark-excel"></i> Descargar Excel
+                    </a>
+                    <a href="{% url 'billing:eliminar_factura' factura.pk %}" class="btn btn-outline-danger ms-auto">
+                        <i class="bi bi-trash"></i> Eliminar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

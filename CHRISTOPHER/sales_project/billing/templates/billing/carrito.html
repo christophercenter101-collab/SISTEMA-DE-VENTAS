@@ -1,0 +1,82 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Carrito - Sistema de Ventas{% endblock %}
+{% block page_title %}<i class="bi bi-cart3"></i> Mi Carrito{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1">Mi Carrito</h4>
+        <p class="text-muted mb-0">Revisa tus productos antes de pagar</p>
+    </div>
+    <a href="{% url 'billing:tienda' %}" class="btn btn-outline-primary">
+        <i class="bi bi-arrow-left"></i> Seguir Comprando
+    </a>
+</div>
+
+<div class="table-container">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th>Precio</th>
+                <th style="width: 140px;">Cantidad</th>
+                <th>Subtotal</th>
+                <th class="text-end">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in carrito %}
+            <tr>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        {% if item.producto.imagen %}
+                        <img src="{{ item.producto.imagen.url }}" style="width: 42px; height: 42px; object-fit: cover; border-radius: 8px;">
+                        {% else %}
+                        <div style="width: 42px; height: 42px; background: var(--light); border-radius: 8px; display:flex; align-items:center; justify-content:center;">
+                            <i class="bi bi-image text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <strong>{{ item.producto.nombre }}</strong>
+                    </div>
+                </td>
+                <td>${{ item.precio_unitario }}</td>
+                <td>
+                    <form method="post" action="{% url 'billing:actualizar_carrito' item.producto.id %}" class="d-flex gap-1">
+                        {% csrf_token %}
+                        <input type="number" name="cantidad" value="{{ item.cantidad }}" min="1" max="{{ item.producto.stock }}" class="form-control form-control-sm" style="width: 70px;">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Actualizar"><i class="bi bi-arrow-repeat"></i></button>
+                    </form>
+                </td>
+                <td><strong>${{ item.subtotal }}</strong></td>
+                <td class="text-end">
+                    <a href="{% url 'billing:eliminar_del_carrito' item.producto.id %}" class="btn btn-sm btn-danger">
+                        <i class="bi bi-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="text-center py-4 text-muted">
+                    <i class="bi bi-cart-x fs-3 d-block mb-2"></i>Tu carrito está vacío.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if carrito|length %}
+<div class="d-flex justify-content-end mt-4">
+    <div class="card p-4" style="min-width: 320px;">
+        <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Total</span>
+            <span class="fs-4 fw-bold" style="color: var(--primary);">${{ carrito.total }}</span>
+        </div>
+        <a href="{% url 'billing:checkout' %}" class="btn btn-success w-100 mt-2">
+            <i class="bi bi-paypal"></i> Proceder al Pago
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

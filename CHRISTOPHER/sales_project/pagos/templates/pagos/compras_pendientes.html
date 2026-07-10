@@ -1,0 +1,36 @@
+{% extends 'billing/base.html' %}
+{% block title %}Compras Pendientes{% endblock %}
+{% block page_title %}<i class="bi bi-hourglass-split"></i> Facturas a Crédito Pendientes{% endblock %}
+
+{% block content %}
+<div class="table-container">
+    <table class="table">
+        <thead><tr><th>#</th><th>Cliente</th><th>Fecha</th><th class="text-end">Total</th><th class="text-end">Saldo</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+        <tbody>
+            {% for f in facturas %}
+            <tr>
+                <td><span class="badge bg-light text-dark">#{{ f.id }}</span></td>
+                <td><strong>{{ f.cliente }}</strong></td>
+                <td>
+                    {% if factura.tipo_pago == 'contado' %}
+                <span class="badge bg-success">Contado</span>
+                {% else %}
+                 <span class="badge bg-warning">Crédito</span>
+                {% endif %}
+                </td>
+                <td>{{ f.fecha_factura|date:"d/m/Y" }}</td>
+                <td class="text-end">${{ f.total }}</td>
+                <td class="text-end fw-bold" style="color: var(--danger);">${{ f.saldo }}</td>
+                <td><span class="badge bg-warning text-dark">{{ f.get_estado_display }}</span></td>
+                <td class="text-end">
+                    <a href="{% url 'pagos:registrar_pago' f.id %}" class="btn btn-sm btn-success me-1"><i class="bi bi-cash-coin"></i> Abonar</a>
+                    <a href="{% url 'pagos:historial_pagos' f.id %}" class="btn btn-sm btn-info"><i class="bi bi-clock-history"></i></a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center py-4 text-muted"><i class="bi bi-check2-circle fs-3 d-block mb-2"></i>No hay facturas pendientes de pago.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,288 @@
+{% extends 'billing/base.html' %}
+{% load security_tags %}
+
+{% block title %}Dashboard - Sales System{% endblock %}
+{% block page_title %}<i class="bi bi-speedometer2"></i> Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div class="card mb-4" style="background: var(--gradient-1); color: white;">
+    <div class="card-body d-flex align-items-center justify-content-between">
+        <div>
+            <h3 class="mb-1">Welcome back, {{ user.first_name|default:user.username }}! 👋</h3>
+            <p class="mb-0 opacity-75">
+                {% if user|has_group:'Administrador' or user.is_superuser %}
+                    You have full access to the system.
+                {% elif user|has_group:'Vendedor' %}
+                    Manage your customers and invoices.
+                {% elif user|has_group:'Analista de Compras' %}
+                    Manage the product catalog and suppliers.
+                {% else %}
+                    Welcome to the Sales System.
+                {% endif %}
+            </p>
+        </div>
+        <i class="bi bi-shop-window" style="font-size: 3rem; opacity: 0.2;"></i>
+    </div>
+</div>
+
+<!-- ===== ADMINISTRADOR / SUPERUSER: Todas las estadísticas ===== -->
+{% if user|has_group:'Administrador' or user.is_superuser %}
+<div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card bg-gradient-primary">
+            <div class="stat-value">{{ total_brands }}</div>
+            <div class="stat-label"><i class="bi bi-tag me-1"></i> Brands</div>
+            <a href="{% url 'billing:brand_list' %}" class="stat-link">View all <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-tag stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card bg-gradient-success">
+            <div class="stat-value">{{ total_products }}</div>
+            <div class="stat-label"><i class="bi bi-box-seam me-1"></i> Products</div>
+            <a href="{% url 'billing:product_list' %}" class="stat-link">View all <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-box-seam stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card bg-gradient-info">
+            <div class="stat-value">{{ total_customers }}</div>
+            <div class="stat-label"><i class="bi bi-people me-1"></i> Customers</div>
+            <a href="{% url 'billing:customer_list' %}" class="stat-link">View all <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-people stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card bg-gradient-warning">
+            <div class="stat-value">{{ total_invoices }}</div>
+            <div class="stat-label"><i class="bi bi-receipt me-1"></i> Invoices</div>
+            <a href="{% url 'billing:invoice_list' %}" class="stat-link">View all <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-receipt stat-icon"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Recent Invoices -->
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2" style="color: var(--secondary);"></i>Recent Invoices</span>
+                <a href="{% url 'billing:invoice_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>#</th><th>Customer</th><th>Date</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                            {% for inv in recent_invoices %}
+                            <tr>
+                                <td><span class="badge bg-light text-dark">#{{ inv.id }}</span></td>
+                                <td>{{ inv.customer }}</td>
+                                <td>{{ inv.invoice_date|date:"d/m/Y" }}</td>
+                                <td class="text-end fw-bold" style="color: var(--success);">${{ inv.total }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No invoices yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Alert -->
+    <div class="col-lg-4">
+        <div class="card h-100 border-0" style="background: linear-gradient(135deg, #fff5f5 0%, #fff 100%); border-left: 4px solid var(--danger) !important;">
+            <div class="card-header bg-transparent border-0">
+                <span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Low Stock Alert</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>Product</th><th class="text-center">Stock</th></tr></thead>
+                        <tbody>
+                            {% for p in low_stock %}
+                            <tr>
+                                <td>{{ p.name }}</td>
+                                <td class="text-center"><span class="badge bg-danger">{{ p.stock }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="2" class="text-center py-4 text-success"><i class="bi bi-check-circle fs-3 d-block mb-2"></i>All products have sufficient stock.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== VENDEDOR: Solo clientes y facturas ===== -->
+{% elif user|has_group:'Vendedor' %}
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="stat-card bg-gradient-info">
+            <div class="stat-value">{{ total_customers }}</div>
+            <div class="stat-label"><i class="bi bi-people me-1"></i> My Customers</div>
+            <a href="{% url 'billing:customer_list' %}" class="stat-link">View all <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-people stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="stat-card bg-gradient-warning">
+            <div class="stat-value">{{ total_invoices }}</div>
+            <div class="stat-label"><i class="bi bi-receipt me-1"></i> My Invoices</div>
+            <a href="{% url 'billing:invoice_list' %}" class="stat-link">View all <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-receipt stat-icon"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Quick Actions -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-lightning-charge me-2" style="color: var(--secondary);"></i>Quick Actions
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <a href="{% url 'billing:customer_create' %}" class="btn btn-info">
+                        <i class="bi bi-person-plus me-2"></i>New Customer
+                    </a>
+                    <a href="{% url 'billing:invoice_create' %}" class="btn btn-warning">
+                        <i class="bi bi-receipt me-2"></i>New Invoice
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Invoices -->
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2" style="color: var(--secondary);"></i>Recent Invoices</span>
+                <a href="{% url 'billing:invoice_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>#</th><th>Customer</th><th>Date</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                            {% for inv in recent_invoices %}
+                            <tr>
+                                <td><span class="badge bg-light text-dark">#{{ inv.id }}</span></td>
+                                <td>{{ inv.customer }}</td>
+                                <td>{{ inv.invoice_date|date:"d/m/Y" }}</td>
+                                <td class="text-end fw-bold" style="color: var(--success);">${{ inv.total }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No invoices yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== ANALISTA DE COMPRAS: Solo catálogo ===== -->
+{% elif user|has_group:'Analista de Compras' %}
+<div class="row g-4 mb-4">
+    <div class="col-xl-4 col-md-6">
+        <div class="stat-card bg-gradient-primary">
+            <div class="stat-value">{{ total_brands }}</div>
+            <div class="stat-label"><i class="bi bi-tag me-1"></i> Brands</div>
+            <a href="{% url 'billing:brand_list' %}" class="stat-link">View all <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-tag stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-xl-4 col-md-6">
+        <div class="stat-card bg-gradient-success">
+            <div class="stat-value">{{ total_products }}</div>
+            <div class="stat-label"><i class="bi bi-box-seam me-1"></i> Products</div>
+            <a href="{% url 'billing:product_list' %}" class="stat-link">View all <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-box-seam stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-xl-4 col-md-12">
+        <div class="stat-card bg-gradient-info">
+            <div class="stat-value">{{ total_suppliers }}</div>
+            <div class="stat-label"><i class="bi bi-truck me-1"></i> Suppliers</div>
+            <a href="{% url 'billing:supplier_list' %}" class="stat-link">View all <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-truck stat-icon"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Low Stock Alert (muy importante para compras) -->
+    <div class="col-lg-6">
+        <div class="card h-100 border-0" style="background: linear-gradient(135deg, #fff5f5 0%, #fff 100%); border-left: 4px solid var(--danger) !important;">
+            <div class="card-header bg-transparent border-0">
+                <span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Low Stock Alert</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>Product</th><th class="text-center">Stock</th></tr></thead>
+                        <tbody>
+                            {% for p in low_stock %}
+                            <tr>
+                                <td>{{ p.name }}</td>
+                                <td class="text-center"><span class="badge bg-danger">{{ p.stock }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="2" class="text-center py-4 text-success"><i class="bi bi-check-circle fs-3 d-block mb-2"></i>All products have sufficient stock.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-lightning-charge me-2" style="color: var(--secondary);"></i>Quick Actions
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <a href="{% url 'billing:product_create' %}" class="btn btn-success">
+                        <i class="bi bi-box-seam me-2"></i>New Product
+                    </a>
+                    <a href="{% url 'billing:supplier_create' %}" class="btn btn-info">
+                        <i class="bi bi-truck me-2"></i>New Supplier
+                    </a>
+                    <a href="{% url 'billing:brand_create' %}" class="btn btn-primary">
+                        <i class="bi bi-tag me-2"></i>New Brand
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== SIN ROL: Vista básica ===== -->
+{% else %}
+<div class="row g-4">
+    <div class="col-12">
+        <div class="card text-center p-5">
+            <i class="bi bi-person-lock" style="font-size: 4rem; color: var(--secondary);"></i>
+            <h3 class="mt-3">Welcome to Sales System</h3>
+            <p class="text-muted">You don't have an assigned role yet. Please contact an administrator.</p>
+            <a href="{% url 'security:register' %}" class="btn btn-primary mt-2">
+                <i class="bi bi-person-plus me-2"></i>Register with a Role
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}Panel Principal - Sistema de Ventas{% endblock %}
+{% block page_title %}<i class="bi bi-speedometer2"></i> Panel Principal{% endblock %}
+
+{% block content %}
+<div class="card mb-4" style="background: var(--gradient-1); color: white;">
+    <div class="card-body d-flex align-items-center justify-content-between">
+        <div>
+            <h3 class="mb-1">¡Bienvenido, {{ user.first_name|default:user.username }}! 👋</h3>
+            <p class="mb-0 opacity-75">Este es el resumen de tu negocio hoy.</p>
+        </div>
+        <i class="bi bi-shop-window" style="font-size: 3rem; opacity: 0.2;"></i>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card bg-gradient-primary">
+            <div class="stat-value">{{ total_marcas }}</div>
+            <div class="stat-label"><i class="bi bi-tag me-1"></i> Marcas</div>
+            <a href="{% url 'billing:lista_marcas' %}" class="stat-link">Ver todos <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-tag stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card bg-gradient-success">
+            <div class="stat-value">{{ total_productos }}</div>
+            <div class="stat-label"><i class="bi bi-box-seam me-1"></i> Productos</div>
+            <a href="{% url 'billing:lista_productos' %}" class="stat-link">Ver todos <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-box-seam stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card bg-gradient-info">
+            <div class="stat-value">{{ total_clientes }}</div>
+            <div class="stat-label"><i class="bi bi-people me-1"></i> Clientes</div>
+            <a href="{% url 'billing:lista_clientes' %}" class="stat-link">Ver todos <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-people stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="stat-card bg-gradient-warning">
+            <div class="stat-value">{{ total_facturas }}</div>
+            <div class="stat-label"><i class="bi bi-receipt me-1"></i> Facturas</div>
+            <a href="{% url 'billing:lista_facturas' %}" class="stat-link">Ver todos <i class="bi bi-arrow-right"></i></a>
+            <i class="bi bi-receipt stat-icon"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2" style="color: var(--secondary);"></i>Facturas Recientes</span>
+                <a href="{% url 'billing:lista_facturas' %}" class="btn btn-sm btn-outline-primary">Ver Todas</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>#</th><th>Cliente</th><th>Fecha</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                            {% for inv in facturas_recientes %}
+                            <tr>
+                                <td><span class="badge bg-light text-dark">#{{ inv.id }}</span></td>
+                                <td>{{ inv.cliente }}</td>
+                                <td>{{ inv.fecha_factura|date:"d/m/Y" }}</td>
+                                <td class="text-end fw-bold" style="color: var(--success);">${{ inv.total }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No hay facturas aún.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100 border-0" style="background: linear-gradient(135deg, #fff5f5 0%, #fff 100%); border-left: 4px solid var(--danger) !important;">
+            <div class="card-header bg-transparent border-0">
+                <span class="text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Alerta de Stock Bajo</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>Producto</th><th class="text-center">Stock</th></tr></thead>
+                        <tbody>
+                            {% for p in stock_bajo %}
+                            <tr>
+                                <td>{{ p.nombre }}</td>
+                                <td class="text-center"><span class="badge bg-danger">{{ p.stock }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="2" class="text-center py-4 text-success"><i class="bi bi-check-circle fs-3 d-block mb-2"></i>Todos los productos tienen stock suficiente.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

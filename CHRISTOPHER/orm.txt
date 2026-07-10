@@ -1,0 +1,529 @@
+PARTE 10 - DJANGO ORM
+
+python manage.py shell
+
+from billing.models import *
+
+
+10.1 CREATE
+
+samsung = Brand.objects.create(name='Samsung', description='Electronics')
+
+apple = Brand.objects.create(name='Apple')
+
+electronics = ProductGroup.objects.create(name='Electronics')
+
+dist = Supplier.objects.create(name='TechDist', email='info@tech.com')
+
+global_s = Supplier.objects.create(name='GlobalSupply')
+
+phone = Product.objects.create(
+    name='Galaxy S24',
+    brand=samsung,
+    group=electronics,
+    unit_price=999.99,
+    stock=50
+)
+
+phone.suppliers.add(dist, global_s)  # M2M
+
+client = Customer.objects.create(
+    dni='0912345678',
+    first_name='Juan',
+    last_name='Perez'
+)
+
+profile = CustomerProfile.objects.create(
+    customer=client,
+    taxpayer_type='ruc',
+    payment_terms='credit_30',
+    credit_limit=5000
+)
+
+inv = Invoice.objects.create(
+    customer=client,
+    subtotal=999.99,
+    tax=120,
+    total=1119.99
+)
+
+det = InvoiceDetail.objects.create(
+    invoice=inv,
+    product=phone,
+    quantity=1,
+    unit_price=phone.unit_price
+)
+
+
+10.2 READ
+
+Brand.objects.all()                                      # Todos
+
+Brand.objects.get(name='Samsung')                        # Uno
+
+Product.objects.filter(unit_price__gt=500)               # Precio > 500
+
+Product.objects.filter(unit_price__range=(100, 500))     # Entre
+
+Product.objects.filter(name__icontains='gal')            # Contiene
+
+Product.objects.exclude(stock=0)                         # Excluir
+
+Product.objects.order_by('-unit_price')                  # Ordenar
+
+Product.objects.count()                                  # Contar
+
+Product.objects.filter(stock=0).exists()                 # Existe?
+
+
+10.3 UPDATE
+
+b = Brand.objects.get(name='Samsung')
+b.description = 'Updated'
+b.save()
+
+Product.objects.filter(stock=0).update(is_active=False)  # Masivo
+
+p = Product.objects.get(name='Galaxy S24')
+
+p.suppliers.add(global_s)                                # M2M: agregar
+
+p.suppliers.remove(global_s)                             # M2M: quitar
+
+p.suppliers.clear()                                      # M2M: quitar todos
+
+p.suppliers.set([dist])                                  # M2M: reemplazar
+
+c = Customer.objects.get(dni='0912345678')
+
+c.profile.credit_limit = 10000
+c.profile.save()                                         # OneToOne
+
+from django.db.models import F
+
+Product.objects.update(unit_price=F('unit_price') * 1.10) # F()
+
+
+10.4 DELETE
+
+Brand.objects.get(name='Nike').delete()
+
+Product.objects.filter(is_active=False).delete()
+
+product.suppliers.remove(dist)                           # Solo quita relacion M2M
+
+
+10.5 Relaciones
+
+# FK
+
+product.brand.name
+
+samsung.products.all()
+
+
+# M2M
+
+product.suppliers.all()
+
+supplier.products.all()
+
+Product.objects.filter(suppliers__name='TechDist')
+
+
+# OneToOne
+
+client.profile.credit_limit
+
+profile.customer.full_name
+
+Customer.objects.filter(profile__taxpayer_type='ruc')
+
+
+# Q()
+
+from django.db.models import Q
+
+Product.objects.filter(Q(brand__name='Samsung') | Q(unit_price__gt=1000))
+
+
+10.6 Agregaciones
+
+from django.db.models import Sum, Avg, Max, Min, Count
+
+Product.objects.aggregate(avg=Avg('unit_price'))
+
+Product.objects.aggregate(max=Max('unit_price'), min=Min('unit_price'))
+
+Invoice.objects.filter(customer__dni='0912345678').aggregate(total=Sum('total'))
+
+Brand.objects.annotate(n=Count('products')).values('name', 'n')
+
+Product.objects.annotate(ns=Count('suppliers')).values('name', 'ns')
+
+
+10.7 Chuleta rapida: metodos y para que sirven
+
+Model.objects.all()                         # Trae toda la tabla del modelo.
+
+Model.objects.get(id=1)                     # Trae un solo registro. Da error si no existe o si hay mas de uno.
+
+Model.objects.filter(campo=valor)           # Trae registros que cumplen una condicion. Devuelve un QuerySet.
+
+Model.objects.exclude(campo=valor)          # Trae registros que NO cumplen una condicion.
+
+Model.objects.order_by('campo')             # Ordena de menor a mayor o de A a Z.
+
+Model.objects.order_by('-campo')            # Ordena de mayor a menor o de Z a A.
+
+Model.objects.count()                       # Cuenta cuantos registros hay.
+
+Model.objects.exists()                      # Devuelve True si existe al menos un registro.
+
+Model.objects.first()                       # Trae el primer registro del QuerySet.
+
+Model.objects.last()                        # Trae el ultimo registro del QuerySet.
+
+Model.objects.create(campo=valor)           # Crea y guarda un registro nuevo en la base de datos.
+
+obj.save()                                  # Guarda cambios de un objeto.
+
+obj.delete()                                # Elimina un objeto de la base de datos.
+
+Model.objects.filter(...).update(campo=valor) # Actualiza muchos registros al mismo tiempo.
+
+Model.objects.filter(...).delete()          # Elimina muchos registros al mismo tiempo.
+
+Model.objects.values('campo1', 'campo2')    # Devuelve diccionarios solo con esos campos.
+
+Model.objects.values_list('campo', flat=True) # Devuelve una lista simple con los valores de un campo.
+
+Model.objects.distinct()                    # Quita resultados repetidos.
+
+Model.objects.none()                        # Devuelve un QuerySet vacio.
+
+Model.objects.all()[:5]                     # Trae los primeros 5 registros.
+
+Model.objects.order_by('-id')[:3]           # Trae los ultimos 3 registros si id representa orden de creacion.
+
+
+10.8 Chuleta rapida: filtros o lookups
+
+campo__gt=10                                # Mayor que 10.
+
+campo__gte=10                               # Mayor o igual que 10.
+
+campo__lt=10                                # Menor que 10.
+
+campo__lte=10                               # Menor o igual que 10.
+
+campo__range=(10, 50)                       # Entre 10 y 50, incluyendo ambos.
+
+campo__in=[1, 2, 3]                         # Que el campo este dentro de una lista de valores.
+
+campo__contains='abc'                       # Contiene texto exacto, sensible a mayusculas.
+
+campo__icontains='abc'                      # Contiene texto sin importar mayusculas o minusculas.
+
+campo__startswith='A'                       # Empieza con A, sensible a mayusculas.
+
+campo__istartswith='a'                      # Empieza con a sin importar mayusculas o minusculas.
+
+campo__endswith='z'                         # Termina con z, sensible a mayusculas.
+
+campo__iendswith='z'                        # Termina con z sin importar mayusculas o minusculas.
+
+campo__isnull=True                          # Busca registros donde el campo sea NULL.
+
+campo__isnull=False                         # Busca registros donde el campo NO sea NULL.
+
+fecha__year=2026                            # Filtra por anio en un campo de fecha.
+
+fecha__month=6                              # Filtra por mes en un campo de fecha.
+
+fecha__day=24                               # Filtra por dia en un campo de fecha.
+
+
+10.9 Chuleta rapida: relaciones
+
+Product.objects.filter(brand__name='Samsung') # Busca productos cuya marca se llame Samsung.
+
+Product.objects.filter(group__name='Electronics') # Busca productos por nombre de grupo.
+
+Product.objects.filter(suppliers__name='TechDist') # Busca productos relacionados con un proveedor M2M.
+
+Invoice.objects.filter(customer__dni='0912345678') # Busca facturas de un cliente por cedula/RUC.
+
+InvoiceDetail.objects.filter(product__name='Galaxy S24') # Busca detalles de factura por producto.
+
+Purchase.objects.filter(supplier__name='TechDist') # Busca compras de un proveedor.
+
+PurchaseDetail.objects.filter(product__stock__gt=0) # Busca detalles de compra donde el producto tenga stock.
+
+brand.products.all()                       # Relacion inversa: trae productos de una marca.
+
+group.products.all()                       # Relacion inversa: trae productos de un grupo.
+
+supplier.products.all()                    # Relacion inversa M2M: trae productos de un proveedor.
+
+customer.invoices.all()                    # Relacion inversa: trae facturas de un cliente.
+
+invoice.details.all()                      # Relacion inversa: trae detalles de una factura.
+
+supplier.purchases.all()                   # Relacion inversa: trae compras de un proveedor.
+
+purchase.details.all()                     # Relacion inversa: trae detalles de una compra.
+
+
+10.10 Chuleta rapida: Q, F y agregaciones
+
+from django.db.models import Q              # Permite usar OR y consultas mas complejas.
+
+Product.objects.filter(Q(stock=0) | Q(is_active=False)) # OR: stock es 0 o producto inactivo.
+
+Product.objects.filter(Q(name__icontains='gal') & Q(stock__gt=0)) # AND explicito: contiene gal y tiene stock.
+
+from django.db.models import F              # Permite comparar o actualizar usando campos de la misma tabla.
+
+Product.objects.update(unit_price=F('unit_price') * 1.10) # Sube todos los precios un 10%.
+
+Product.objects.filter(stock__lt=F('unit_price')) # Compara dos campos del mismo modelo.
+
+from django.db.models import Sum, Avg, Max, Min, Count # Funciones de agregacion.
+
+Product.objects.aggregate(total_stock=Sum('stock')) # Suma el stock de todos los productos.
+
+Product.objects.aggregate(avg_price=Avg('unit_price')) # Calcula el precio promedio.
+
+Product.objects.aggregate(max_price=Max('unit_price')) # Busca el precio mas alto.
+
+Product.objects.aggregate(min_price=Min('unit_price')) # Busca el precio mas bajo.
+
+Product.objects.count()                    # Cuenta registros de forma simple.
+
+Brand.objects.annotate(total_products=Count('products')) # Agrega un contador de productos a cada marca.
+
+Brand.objects.annotate(total_products=Count('products')).values('name', 'total_products') # Muestra marca y cantidad.
+
+
+10.11 Chuleta rapida: diferencias importantes
+
+get()                                      # Para traer un solo objeto. Si falla, lanza error.
+
+filter()                                   # Para traer cero, uno o muchos objetos. No lanza error si no encuentra.
+
+aggregate()                                # Calcula un resultado general y devuelve un diccionario.
+
+annotate()                                 # Agrega un calculo a cada fila del QuerySet.
+
+select_related('brand')                    # Optimiza consultas FK y OneToOne.
+
+prefetch_related('suppliers')              # Optimiza consultas ManyToMany o relaciones inversas.
+
+full_clean()                               # Ejecuta validaciones del modelo antes de guardar.
+
+on_delete=PROTECT                          # Evita borrar un objeto si otro depende de el.
+
+from billing.models import Producto
+from django.db.models import Sum
+
+Producto.objects.filter(precio_unitario__gt=2).values('marca__nombre').annotate(total_precio=Sum('precio_unitario'))
+10.12 Orden logico para concatenar sentencias
+
+Regla mental:
+
+Modelo.objects -> condiciones -> orden -> campos a mostrar -> resultado final
+
+En codigo:
+
+Model.objects.filter(...).exclude(...).order_by(...).values(...)
+
+
+1. Modelo.objects
+
+Product.objects                              # Indica la tabla/modelo que vas a consultar.
+
+
+2. filter() o exclude()
+
+Product.objects.filter(is_active=True)       # Primero filtras lo que SI quieres.
+
+Product.objects.exclude(stock=0)             # Tambien puedes quitar lo que NO quieres.
+
+Product.objects.filter(is_active=True).exclude(stock=0)
+                                             # Activos, pero excluyendo stock 0.
+
+
+3. order_by()
+
+Product.objects.filter(is_active=True).order_by('name')
+                                             # Despues de filtrar, ordenas por nombre A-Z.
+
+Product.objects.filter(is_active=True).order_by('-unit_price')
+                                             # Despues de filtrar, ordenas por precio mayor a menor.
+
+
+4. values() o values_list()
+
+Product.objects.filter(is_active=True).order_by('name').values('name', 'stock')
+                                             # Al final decides que campos quieres ver.
+
+Product.objects.filter(is_active=True).values_list('name', flat=True)
+                                             # Solo lista de nombres.
+
+
+5. Resultado final: count(), exists(), first(), last(), aggregate()
+
+Product.objects.filter(stock__gt=0).count()
+                                             # Cuenta productos con stock mayor a 0.
+
+Product.objects.filter(stock=0).exists()
+                                             # Dice si existe algun producto sin stock.
+
+Product.objects.filter(is_active=True).order_by('name').first()
+                                             # Trae el primer producto activo ordenado por nombre.
+
+Product.objects.filter(is_active=True).order_by('name').last()
+                                             # Trae el ultimo producto activo ordenado por nombre.
+
+
+Importante:
+
+filter(), exclude(), order_by(), values()    # Devuelven QuerySet, por eso se pueden seguir concatenando.
+
+get(), count(), exists(), first(), last()     # Devuelven resultado final, despues de estos ya no concatenas mas.
+
+
+Ejemplos completos:
+
+Product.objects.filter(
+    is_active=True,
+    stock__gt=0
+).order_by('-unit_price').values('name', 'unit_price', 'stock')
+
+# Lee asi:
+# 1. Consulta Product.
+# 2. Solo productos activos y con stock mayor a 0.
+# 3. Ordena por precio de mayor a menor.
+# 4. Muestra solo nombre, precio y stock.
+
+
+Customer.objects.filter(
+    is_active=True
+).order_by('last_name').values('dni', 'first_name', 'last_name')
+
+# Lee asi:
+# 1. Consulta Customer.
+# 2. Solo clientes activos.
+# 3. Ordena por apellido.
+# 4. Muestra cedula/RUC, nombre y apellido.
+
+
+Invoice.objects.filter(
+    customer__dni='0912345678'
+).order_by('-invoice_date')
+
+# Lee asi:
+# 1. Consulta Invoice.
+# 2. Solo facturas del cliente con esa cedula/RUC.
+# 3. Ordena desde la factura mas reciente.
+
+
+Purchase.objects.filter(
+    supplier__name__icontains='Tech'
+).order_by('-purchase_date').values('id', 'supplier__name', 'total')
+
+# Lee asi:
+# 1. Consulta Purchase.
+# 2. Solo compras de proveedores cuyo nombre contiene Tech.
+# 3. Ordena desde la compra mas reciente.
+# 4. Muestra id, nombre del proveedor y total.
+
+
+Brand.objects.filter(
+    products__stock__gt=0
+).distinct().order_by('name')
+
+# Lee asi:
+# 1. Consulta Brand.
+# 2. Solo marcas que tienen productos con stock mayor a 0.
+# 3. Quita marcas repetidas.
+# 4. Ordena por nombre.
+
+
+Errores comunes:
+
+Product.objects.count().filter(stock__gt=0)
+                                             # Mal: count() devuelve un numero, no un QuerySet.
+
+Product.objects.get(id=1).order_by('name')
+                                             # Mal: get() devuelve un objeto, no un QuerySet.
+
+Product.objects.filter(stock__gt=0).count()
+                                             # Bien: primero filtras, al final cuentas.
+
+Product.objects.filter(id=1).first()
+                                             # Bien: filter() devuelve QuerySet y first() trae el primer objeto.
+
+Promedio de los precios de productos agrupados por marca que sean mayores a 2
+Product.objects.filter(is_active=True).order_by('-unit_price')
+Product.objects.filter(stock__gt=0).count()
+
+python manage.py startapp reportes
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'billing',
+    'security',
+'reportes',   # ← nueva app
+]
+Crear carpeta de templates (siguiendo tu patrón)
+#mkdir -p reportes/templates/reportes
+--Crear urls.py dentro de la app
+#from django.urls import path
+from . import views
+
+app_name = 'reportes'
+
+urlpatterns = [
+    path('', views.lista_reportes, name='lista_reportes'),
+]
+#Conectar las urls de la app al proyecto
+En config/urls.py (el tuyo actual), agrega el include:
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('accounts/', include('django.contrib.auth.urls')),
+    path('seguridad/', include('security.urls')), 
+    path('reportes/', include('reportes.urls')),   # ← nueva línea
+    path('', include('billing.urls')),
+]
+ #Definir tu modelo (si la app necesita base de datos)
+ En reportes/models.py:
+ from django.db import models
+
+class Reporte(models.Model):
+    titulo = models.CharField(max_length=200)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.titulo
+
+python manage.py makemigrations reportes
+python manage.py migrate
+
+Crear tu vista y template
+reportes/views.py:
+pythonfrom django.shortcuts import render
+from .models import Reporte
+
+def lista_reportes(request):
+    reportes = Reporte.objects.all()
+    return render(request, 'reportes/lista_reportes.html', {'reportes': reportes})
+    {% extends 'billing/base.html' %}
+{% block content %}
+  <h1>Reportes</h1>
+{% endblock %}

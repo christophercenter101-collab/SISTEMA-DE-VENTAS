@@ -1,0 +1,187 @@
+{% extends 'billing/base.html' %}
+
+{% block title %}{{ titulo }}{% endblock %}
+{% block page_title %}<i class="bi bi-receipt"></i> {{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="dyn-card fade-in">
+    <div class="dyn-header">
+        <h5><i class="bi bi-receipt me-2"></i>{{ titulo }}</h5>
+    </div>
+    <div class="dyn-body">
+        <form method="post" id="facturaForm">
+            {% csrf_token %}
+            <div class="dyn-field">
+                <label>Cliente</label>
+                <div class="dyn-input-wrap">
+                    <i class="bi bi-people-fill dyn-icon"></i>
+                    {{ form.cliente }}
+                </div>
+                <div class="dyn-field">
+                    <label>Tipo de Pago</label>
+                <div class="dyn-input-wrap">
+                 <i class="bi bi-credit-card dyn-icon"></i>
+                    {{ form.tipo_pago }}
+                </div>
+                </div>
+                {% for error in form.cliente.errors %}
+                <div class="dyn-error">{{ error }}</div>
+                {% endfor %}
+            </div>
+
+            <h5 class="mt-4 mb-3" style="color: var(--primary);"><i class="bi bi-list-check"></i> Detalles de Factura</h5>
+
+            {{ formset.management_form }}
+
+            <div id="detalles-container">
+                {% for detail_form in formset %}
+                <div class="detalle-row row g-2 mb-2 p-3 rounded" style="background: var(--body-bg); border: 1px solid var(--border);">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-bold" style="color: var(--primary);"><i class="bi bi-box2-fill me-1"></i>Producto</label>
+                        {{ detail_form.producto }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold" style="color: var(--primary);"><i class="bi bi-123 me-1"></i>Cantidad</label>
+                        {{ detail_form.cantidad }}
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-bold" style="color: var(--primary);"><i class="bi bi-cash-coin me-1"></i>Precio Unitario</label>
+                        {{ detail_form.precio_unitario }}
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="button" class="btn btn-danger btn-sm w-100 btn-eliminar-fila" onclick="eliminarFila(this)">
+                            <i class="bi bi-trash"></i> Quitar
+                        </button>
+                    </div>
+                    {{ detail_form.id }}
+                    {% for error in detail_form.errors.values %}
+                    <div class="col-12 dyn-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <button type="button" class="btn btn-dyn-outline mb-3" onclick="agregarFila()">
+                <i class="bi bi-plus-lg"></i> Agregar Producto
+            </button>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-dyn-primary">
+                    <i class="bi bi-save"></i> Crear Factura
+                </button>
+                <a href="{% url 'billing:lista_facturas' %}" class="btn btn-dyn-outline">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Template para nueva fila -->
+<template id="fila-template">
+    <div class="detalle-row row g-2 mb-2 p-3 rounded" style="background: var(--body-bg); border: 1px solid var(--border);">
+        <div class="col-md-4">
+            <label class="form-label small fw-bold" style="color: var(--primary);"><i class="bi bi-box2-fill me-1"></i>Producto</label>
+            <select name="detalles-__prefix__-producto" class="form-select producto-select" onchange="actualizarPrecio(this)">
+                <option value="">---------</option>
+                {% for producto in productos %}
+                <option value="{{ producto.id }}" data-precio="{{ producto.precio_unitario }}">{{ producto.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold" style="color: var(--primary);"><i class="bi bi-123 me-1"></i>Cantidad</label>
+            <input type="number" name="detalles-__prefix__-cantidad" class="form-control" min="1" value="1">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold" style="color: var(--primary);"><i class="bi bi-cash-coin me-1"></i>Precio Unitario</label>
+            <input type="number" name="detalles-__prefix__-precio_unitario" class="form-control precio-unitario" step="0.01" readonly>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="button" class="btn btn-danger btn-sm w-100" onclick="eliminarFila(this)">
+                <i class="bi bi-trash"></i> Quitar
+            </button>
+        </div>
+    </div>
+</template>
+
+<script>
+    let totalForms = document.getElementById('id_detalles-TOTAL_FORMS');
+    let maxForms = document.getElementById('id_detalles-MAX_NUM_FORMS')?.value || 100;
+
+    // Actualizar precio cuando se selecciona producto
+    function actualizarPrecio(select) {
+        const productoId = select.value;
+        const fila = select.closest('.detalle-row');
+        const precioInput = fila.querySelector('.precio-unitario');
+
+        if (!productoId) {
+            precioInput.value = '';
+            return;
+        }
+
+        // Llamar a la API para obtener el precio
+        fetch(`/api/producto/${productoId}/precio/`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.precio) {
+                    precioInput.value = data.precio;
+                }
+            })
+            .catch(error => console.error('Error:', error));
+    }
+
+    // Agregar nueva fila
+    function agregarFila() {
+        const currentForms = parseInt(totalForms.value);
+        if (currentForms >= maxForms) {
+            alert('Máximo de productos alcanzado');
+            return;
+        }
+
+        const template = document.getElementById('fila-template');
+        const container = document.getElementById('detalles-container');
+        const newRow = template.content.cloneNode(true);
+
+        // Reemplazar __prefix__ con el número actual
+        const html = newRow.querySelector('.detalle-row').outerHTML.replace(/__prefix__/g, currentForms);
+        const div = document.createElement('div');
+        div.innerHTML = html;
+        container.appendChild(div.firstElementChild);
+
+        totalForms.value = currentForms + 1;
+    }
+
+    // Eliminar fila
+    function eliminarFila(btn) {
+        const fila = btn.closest('.detalle-row');
+        fila.remove();
+
+        // Reindexar formularios
+        reindexarFormularios();
+    }
+
+    // Reindexar formularios después de eliminar
+    function reindexarFormularios() {
+        const filas = document.querySelectorAll('.detalle-row');
+        filas.forEach((fila, index) => {
+            fila.querySelectorAll('input, select').forEach(input => {
+                const name = input.getAttribute('name');
+                if (name) {
+                    input.setAttribute('name', name.replace(/detalles-\d+/, `detalles-${index}`));
+                }
+                const id = input.getAttribute('id');
+                if (id) {
+                    input.setAttribute('id', id.replace(/detalles-\d+/, `detalles-${index}`));
+                }
+            });
+        });
+        totalForms.value = filas.length;
+    }
+
+    // Agregar event listeners a selects existentes
+    document.querySelectorAll('.producto-select').forEach(select => {
+        select.addEventListener('change', function() {
+            actualizarPrecio(this);
+        });
+    });
+</script>
+{% endblock %}
